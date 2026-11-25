@@ -6,7 +6,7 @@ from time import monotonic
 from fastapi import FastAPI
 
 from src.config import app_settings, configure_logging
-from src.middlewares import RequestIDMiddleware
+from src.middlewares import RequestIDMiddleware, RequestLoggingMiddleware
 from src.routers import probe_router
 
 logger: Logger = getLogger(name=__name__)
@@ -51,6 +51,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.add_middleware(middleware_class=RequestLoggingMiddleware)
     app.add_middleware(middleware_class=RequestIDMiddleware)
 
     app.include_router(router=probe_router)
