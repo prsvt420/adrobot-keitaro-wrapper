@@ -35,7 +35,7 @@ def test_create_app_configures_fastapi(
     configure_logging_mock: MagicMock,
     app_debug: bool,
 ) -> None:
-    """Apply configured metadata, debug mode and application lifespan."""
+    """Apply configured metadata, debug mode and application routes."""
     app_settings: AppSettings = app_settings_class(
         _env_file=None,
         keitaro_api_key=SecretStr(API_KEY),
@@ -55,7 +55,6 @@ def test_create_app_configures_fastapi(
     assert app.title == "Factory test app"
     assert app.version == "1.2.3"
     assert app.description == "Application factory test description"
-    assert app.router.lifespan_context is main_module.lifespan
     configure_logging_mock.assert_called_once_with(log_level="DEBUG")
     openapi_schema: dict[str, Any] = app.openapi()
     assert openapi_schema["info"]["title"] == "Factory test app"
@@ -63,6 +62,7 @@ def test_create_app_configures_fastapi(
     assert openapi_schema["info"]["description"] == (
         "Application factory test description"
     )
+    assert "/livez" in openapi_schema["paths"]
 
 
 def test_create_app_configures_logging_on_every_call(
@@ -110,4 +110,30 @@ def test_main_exposes_app(main_module: ModuleType) -> None:
         main_module.app_settings.app_description
     )
     assert main_module.app.debug is main_module.app_settings.app_debug
-    assert main_module.app.router.lifespan_context is main_module.lifespan
+    assert "/livez" in main_module.app.openapi()["paths"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(argnames="use_global_app", argvalues=[False, True])
+async def test_app_runs_lifespan(
+    main_module: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    use_global_app: bool,
+) -> None:
+    """Keep startup and shutdown hooks working with included routers."""
+    app: FastAPI = (
+        main_module.app if use_global_app else main_module.create_app()
+    )
+    logger_mock: MagicMock = MagicMock()
+    monkeypatch.setattr(target=main_module, name="logger", value=logger_mock)
+
+    async with app.router.lifespan_context(app):
+        logger_mock.info.assert_called_once()
+        assert logger_mock.info.call_args.kwargs["extra"]["event"] == (
+            "app_started"
+        )
+
+    assert [
+        log_call.kwargs["extra"]["event"]
+        for log_call in logger_mock.info.call_args_list
+    ] == ["app_started", "app_stopped"]
