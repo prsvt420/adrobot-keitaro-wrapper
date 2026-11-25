@@ -33,8 +33,14 @@ line_length = 79
 skip = [".venv", "alembic/versions"]
 known_first_party = ["src"]
 
+[tool.black]
+line-length = 79
+target-version = ["py313"]
+force-exclude = "alembic/versions"
+
 [dependency-groups]
 dev = [
+    "black>=26.10.1",
     "flake8>=7.5.0",
     "flake8-bandit>=4.1.1",
     "flake8-bugbear>=26.11.22",
