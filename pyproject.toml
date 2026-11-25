@@ -8,9 +8,11 @@ authors = [
 ]
 requires-python = ">=3.15"
 dependencies = [
+    "fastapi>=0.165.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
     "python-json-logger>=4.2.0",
+    "uvicorn>=0.54.0",
 ]
 
 [tool.uv]
@@ -73,6 +75,7 @@ show_missing = true
 
 [dependency-groups]
 dev = [
+    "anyio>=4.16.0",
     "black>=26.10.1",
     "flake8>=7.5.0",
     "flake8-bandit>=4.1.1",

@@ -3,6 +3,7 @@ from logging import Filter, LogRecord, config
 from time import gmtime, struct_time
 from typing import Any, Literal, SupportsIndex
 
+from pythonjsonlogger.core import RESERVED_ATTRS
 from pythonjsonlogger.json import JsonFormatter
 
 from src.context_vars import request_id_context_var
@@ -54,6 +55,10 @@ def configure_logging(
                     "levelname": "level",
                     "name": "logger",
                 },
+                "reserved_attrs": [
+                    *RESERVED_ATTRS,
+                    "color_message",
+                ],
             },
         },
         "handlers": {
@@ -69,6 +74,23 @@ def configure_logging(
                 "console",
             ],
             "level": log_level,
+        },
+        "loggers": {
+            "uvicorn": {
+                "handlers": ["console"],
+                "level": log_level,
+                "propagate": False,
+            },
+            "uvicorn.error": {
+                "handlers": ["console"],
+                "level": log_level,
+                "propagate": False,
+            },
+            "uvicorn.access": {
+                "handlers": ["console"],
+                "level": log_level,
+                "propagate": False,
+            },
         },
     }
 

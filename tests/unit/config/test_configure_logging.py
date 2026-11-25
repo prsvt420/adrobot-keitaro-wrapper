@@ -1,7 +1,9 @@
 import json
 import logging
+import logging.config
 from collections.abc import Iterator
 from contextvars import Token
+from copy import deepcopy
 from datetime import UTC, datetime
 from logging import Handler, Logger, LogRecord, Manager, RootLogger
 from time import gmtime
@@ -10,6 +12,7 @@ from typing import Any, Literal
 from weakref import ReferenceType, WeakValueDictionary
 
 import pytest
+from uvicorn.config import LOGGING_CONFIG
 
 
 @pytest.fixture(autouse=True)
@@ -112,19 +115,64 @@ def test_configure_logging_applies_log_levels(
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
     expected_level: int,
 ) -> None:
-    """Apply the selected threshold to application logs."""
+    """Apply the selected threshold to application and server logs."""
+    logging.config.dictConfig(config=deepcopy(LOGGING_CONFIG))
     logging_config_module.configure_logging(log_level=log_level)
-    logger: Logger = logging.getLogger(name="test.log_levels")
+    logger_names: tuple[str, ...] = (
+        "test.log_levels",
+        "fastapi",
+        "uvicorn",
+        "uvicorn.error",
+        "uvicorn.access",
+    )
 
-    logger.log(level=expected_level - 10, msg="Filtered message")
-    logger.log(level=expected_level, msg="Visible message")
+    for name in logger_names:
+        logger: Logger = logging.getLogger(name=name)
+        logger.log(level=expected_level - 10, msg="Filtered message")
+        logger.log(level=expected_level, msg="Visible message")
 
     lines: list[str] = capsys.readouterr().out.splitlines()
+    payloads: list[dict[str, Any]] = [json.loads(s=line) for line in lines]
+    assert len(payloads) == len(logger_names)
+    assert [payload["logger"] for payload in payloads] == list(logger_names)
+    assert all(payload["message"] == "Visible message" for payload in payloads)
+    assert all(payload["level"] == log_level for payload in payloads)
+    assert logging.getLogger().level == expected_level
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        server_logger: Logger = logging.getLogger(name=name)
+        assert server_logger.level == expected_level
+        assert server_logger.propagate is False
+
+
+@pytest.mark.parametrize(
+    argnames="logger_name",
+    argvalues=["uvicorn", "uvicorn.error", "uvicorn.access"],
+)
+def test_configure_logging_replaces_uvicorn_output(
+    logging_config_module: ModuleType,
+    capsys: pytest.CaptureFixture[str],
+    logger_name: str,
+) -> None:
+    """Replace server handlers with JSON stdout without color metadata."""
+    logging.config.dictConfig(config=deepcopy(LOGGING_CONFIG))
+    logging_config_module.configure_logging()
+    logger: Logger = logging.getLogger(name=logger_name)
+
+    logger.info(
+        "Started server process [%d]",
+        42,
+        extra={"color_message": "Started server process [\x1b[36m%d\x1b[0m]"},
+    )
+
+    captured = capsys.readouterr()
+    lines: list[str] = captured.out.splitlines()
+    assert captured.err == ""
     assert len(lines) == 1
     payload: dict[str, Any] = json.loads(s=lines[0])
-    assert payload["message"] == "Visible message"
-    assert payload["level"] == log_level
-    assert logging.getLogger().level == expected_level
+    assert payload["logger"] == logger_name
+    assert payload["level"] == "INFO"
+    assert payload["message"] == "Started server process [42]"
+    assert "color_message" not in payload
 
 
 def test_configure_logging_reconfigures_without_duplicate_output(
@@ -132,11 +180,16 @@ def test_configure_logging_reconfigures_without_duplicate_output(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Keep a single output record per logger after repeated setup."""
+    logging.config.dictConfig(config=deepcopy(LOGGING_CONFIG))
     logging_config_module.configure_logging()
     logging_config_module.configure_logging()
     logger_names: tuple[str, ...] = (
         "test.reconfigured",
         "test.reconfigured.worker",
+        "fastapi",
+        "uvicorn",
+        "uvicorn.error",
+        "uvicorn.access",
     )
 
     for name in logger_names:
