@@ -48,3 +48,11 @@ repos:
       exclude: ^alembic/versions/
       pass_filenames: false
       require_serial: true
+
+    - id: pytest
+      name: pytest
+      entry: uv run python scripts/run_pytest.py
+      language: system
+      pass_filenames: false
+      always_run: true
+      require_serial: true
