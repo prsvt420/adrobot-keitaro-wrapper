@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import os
+from importlib import import_module
 from pathlib import Path
+from types import ModuleType
 from typing import TYPE_CHECKING
 
 import pytest
@@ -35,3 +37,11 @@ def app_settings_class(
         from src.config.app_settings import AppSettings
 
     return AppSettings
+
+
+@pytest.fixture
+def logging_config_module(
+    app_settings_class: type[AppSettings],
+) -> ModuleType:
+    """Import logging configuration after isolating app settings."""
+    return import_module(name="src.config.logging_config")
