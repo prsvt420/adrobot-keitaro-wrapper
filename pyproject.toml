@@ -1,0 +1,13 @@
+[project]
+name = "adrobot-keitaro-wrapper"
+version = "0.1.0"
+description = "Keitaro API wrapper"
+readme = "README.md"
+authors = [
+    { name = "Denis Tokarev", email = "wf.denis.tokarev@gmail.com" }
+]
+requires-python = ">=3.15"
+dependencies = []
+
+[tool.uv]
+package = false
