@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import AsyncIterator
 from importlib import import_module
 from logging import config
 from pathlib import Path
@@ -9,6 +10,8 @@ from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 
 if TYPE_CHECKING:
     from src.config.app_settings import AppSettings
@@ -52,3 +55,24 @@ def main_module(
             target=config, name="dictConfig", value=MagicMock()
         )
         return import_module(name="src.main")
+
+
+@pytest.fixture
+def http_app(
+    main_module: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> FastAPI:
+    """Create an application without replacing pytest logging handlers."""
+    monkeypatch.setattr(
+        target=main_module, name="configure_logging", value=MagicMock()
+    )
+    app: FastAPI = main_module.create_app()
+    return app
+
+
+@pytest.fixture
+async def http_client(http_app: FastAPI) -> AsyncIterator[AsyncClient]:
+    """Send HTTP requests directly to the ASGI application."""
+    async with AsyncClient(
+        transport=ASGITransport(app=http_app), base_url="http://test"
+    ) as client:
+        yield client
