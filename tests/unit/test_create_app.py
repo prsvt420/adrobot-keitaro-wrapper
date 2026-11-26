@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from types import ModuleType
 from typing import TYPE_CHECKING, Any
-from unittest.mock import MagicMock, call
+from unittest.mock import AsyncMock, MagicMock, call
 
 import pytest
 from fastapi import FastAPI
@@ -125,14 +125,28 @@ async def test_app_runs_lifespan(
         main_module.app if use_global_app else main_module.create_app()
     )
     logger_mock: MagicMock = MagicMock()
+    client_mock: AsyncMock = AsyncMock(spec=main_module.KeitaroClient)
+    client_factory_mock: AsyncMock = AsyncMock(
+        spec=main_module.create_keitaro_client,
+        return_value=client_mock,
+    )
     monkeypatch.setattr(target=main_module, name="logger", value=logger_mock)
+    monkeypatch.setattr(
+        target=main_module,
+        name="create_keitaro_client",
+        value=client_factory_mock,
+    )
 
     async with app.router.lifespan_context(app):
+        client_factory_mock.assert_awaited_once_with()
+        assert app.state.keitaro_client is client_mock
+        client_mock.aclose.assert_not_awaited()
         logger_mock.info.assert_called_once()
         assert logger_mock.info.call_args.kwargs["extra"]["event"] == (
             "app_started"
         )
 
+    client_mock.aclose.assert_awaited_once_with()
     assert [
         log_call.kwargs["extra"]["event"]
         for log_call in logger_mock.info.call_args_list

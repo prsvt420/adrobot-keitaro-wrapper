@@ -6,6 +6,7 @@ from time import monotonic
 from fastapi import FastAPI
 
 from src.config import app_settings, configure_logging
+from src.keitaro import KeitaroClient, create_keitaro_client
 from src.middlewares import RequestIDMiddleware, RequestLoggingMiddleware
 from src.routers import probe_router
 
@@ -16,6 +17,9 @@ logger: Logger = getLogger(name=__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Manage app lifespan."""
     started_at: float | int = monotonic()
+    keitaro_client: KeitaroClient = await create_keitaro_client()
+
+    app.state.keitaro_client = keitaro_client
 
     logger.info(
         msg="App started.",
@@ -30,6 +34,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        await keitaro_client.aclose()
+
         logger.info(
             msg="App stopped.",
             extra={

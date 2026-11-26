@@ -8,6 +8,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "python-json-logger" },
@@ -25,7 +26,6 @@ dev = [
     { name = "flake8-eradicate" },
     { name = "flake8-pyproject" },
     { name = "flake8-quotes" },
-    { name = "httpx" },
     { name = "isort" },
     { name = "mypy" },
     { name = "pep8-naming" },
@@ -37,6 +37,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.165.0" },
+    { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
     { name = "python-json-logger", specifier = ">=4.2.0" },
@@ -54,7 +55,6 @@ dev = [
     { name = "flake8-eradicate", specifier = ">=1.5.0" },
     { name = "flake8-pyproject", specifier = ">=1.2.4" },
     { name = "flake8-quotes", specifier = ">=3.4.0" },
-    { name = "httpx", specifier = ">=0.28.1" },
     { name = "isort", specifier = ">=9.0.2" },
     { name = "mypy", specifier = ">=2.4.1" },
     { name = "pep8-naming", specifier = ">=0.15.1" },
