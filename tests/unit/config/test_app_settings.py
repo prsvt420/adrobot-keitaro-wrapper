@@ -34,6 +34,9 @@ def test_app_settings_uses_defaults(
     assert app_settings.keitaro_default_domain_id == 1813
     assert app_settings.keitaro_default_group_id == 10332
     assert app_settings.keitaro_default_traffic_source_id == 836
+    assert app_settings.keitaro_geo_redirect_url == HttpUrl(
+        "https://google.com"
+    )
 
 
 def test_app_settings_accepts_overrides(
@@ -53,6 +56,7 @@ def test_app_settings_accepts_overrides(
             "keitaro_default_domain_id": 101,
             "keitaro_default_group_id": 202,
             "keitaro_default_traffic_source_id": 303,
+            "keitaro_geo_redirect_url": "https://redirect.example.com/geo",
         }
     )
 
@@ -69,6 +73,9 @@ def test_app_settings_accepts_overrides(
     assert app_settings.keitaro_default_domain_id == 101
     assert app_settings.keitaro_default_group_id == 202
     assert app_settings.keitaro_default_traffic_source_id == 303
+    assert app_settings.keitaro_geo_redirect_url == HttpUrl(
+        "https://redirect.example.com/geo"
+    )
 
 
 def test_app_settings_reads_dotenv(
@@ -86,6 +93,7 @@ def test_app_settings_reads_dotenv(
             "KEITARO_DEFAULT_DOMAIN_ID=101\n"
             "KEITARO_DEFAULT_GROUP_ID=202\n"
             "KEITARO_DEFAULT_TRAFFIC_SOURCE_ID=303\n"
+            "KEITARO_GEO_REDIRECT_URL=http://localhost:8080/geo\n"
             "UNRELATED_SETTING=ignored\n"
         ),
         encoding="utf-8",
@@ -104,6 +112,9 @@ def test_app_settings_reads_dotenv(
     assert app_settings.keitaro_default_domain_id == 101
     assert app_settings.keitaro_default_group_id == 202
     assert app_settings.keitaro_default_traffic_source_id == 303
+    assert app_settings.keitaro_geo_redirect_url == HttpUrl(
+        "http://localhost:8080/geo"
+    )
 
 
 @pytest.mark.parametrize(argnames="lowercase", argvalues=[False, True])
@@ -122,6 +133,7 @@ def test_app_settings_reads_environment(
         "KEITARO_DEFAULT_DOMAIN_ID": "101",
         "KEITARO_DEFAULT_GROUP_ID": "202",
         "KEITARO_DEFAULT_TRAFFIC_SOURCE_ID": "303",
+        "KEITARO_GEO_REDIRECT_URL": "https://redirect.example.com/environment",
     }
     for name, value in environment.items():
         monkeypatch.setenv(
@@ -141,6 +153,9 @@ def test_app_settings_reads_environment(
     assert app_settings.keitaro_default_domain_id == 101
     assert app_settings.keitaro_default_group_id == 202
     assert app_settings.keitaro_default_traffic_source_id == 303
+    assert app_settings.keitaro_geo_redirect_url == HttpUrl(
+        "https://redirect.example.com/environment"
+    )
 
 
 def test_app_settings_prefers_environment_to_dotenv(
@@ -205,27 +220,34 @@ def test_app_settings_accepts_empty_api_key_from_dotenv(
 
 
 @pytest.mark.parametrize(
+    argnames="field_name",
+    argvalues=["keitaro_api_base_url", "keitaro_geo_redirect_url"],
+)
+@pytest.mark.parametrize(
     argnames=("invalid_url", "error_type"),
     argvalues=[
         ("not-a-url", "url_parsing"),
         ("ftp://example.com", "url_scheme"),
     ],
 )
-def test_app_settings_rejects_invalid_api_url(
-    app_settings_class: type[AppSettings], invalid_url: str, error_type: str
+def test_app_settings_rejects_invalid_keitaro_urls(
+    app_settings_class: type[AppSettings],
+    field_name: str,
+    invalid_url: str,
+    error_type: str,
 ) -> None:
-    """Reject malformed API URLs and unsupported protocols."""
+    """Reject malformed Keitaro API and redirect URLs or protocols."""
     with pytest.raises(expected_exception=ValidationError) as exception_info:
         app_settings_class.model_validate(
             obj={
                 "keitaro_api_key": API_KEY,
-                "keitaro_api_base_url": invalid_url,
+                field_name: invalid_url,
             }
         )
 
     errors = exception_info.value.errors()
     assert len(errors) == 1
-    assert errors[0]["loc"] == ("keitaro_api_base_url",)
+    assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == error_type
 
 

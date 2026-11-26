@@ -22,6 +22,7 @@ class AppSettings(BaseSettings):
     keitaro_default_domain_id: int = Field(default=1813, gt=0)
     keitaro_default_group_id: int = Field(default=10332, gt=0)
     keitaro_default_traffic_source_id: int = Field(default=836, gt=0)
+    keitaro_geo_redirect_url: HttpUrl = HttpUrl(url="https://google.com")
 
     model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(
         env_file=".env",
