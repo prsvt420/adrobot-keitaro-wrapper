@@ -45,6 +45,14 @@ def app_settings_class(
 
 
 @pytest.fixture
+def dependencies_module(
+    app_settings_class: type[AppSettings],
+) -> ModuleType:
+    """Import dependency providers after isolating application settings."""
+    return import_module(name="src.dependencies")
+
+
+@pytest.fixture
 def main_module(
     app_settings_class: type[AppSettings],
     monkeypatch: pytest.MonkeyPatch,
