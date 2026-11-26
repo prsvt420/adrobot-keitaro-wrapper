@@ -7,7 +7,7 @@ from httpx import AsyncClient, Response
 
 
 def _register_service_endpoint(
-    http_app: FastAPI, dependencies_module: ModuleType
+    http_app: FastAPI, campaign_module: ModuleType
 ) -> None:
     """Resolve the service through a real FastAPI dependency graph."""
 
@@ -20,24 +20,27 @@ def _register_service_endpoint(
         endpoint=dependency_check,
         methods=["GET"],
         dependencies=[
-            Depends(dependency=dependencies_module.provide_campaign_service)
+            Depends(dependency=campaign_module.provide_campaign_service)
         ],
     )
 
 
 @pytest.mark.anyio
 async def test_dependencies_reuse_client_owned_by_lifespan(
-    dependencies_module: ModuleType,
+    campaign_dependencies_module: ModuleType,
+    keitaro_dependencies_module: ModuleType,
     main_module: ModuleType,
     http_app: FastAPI,
     http_client: AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Reuse the application client across requests and close on shutdown."""
-    client_mock: AsyncMock = AsyncMock(spec=dependencies_module.KeitaroClient)
+    client_mock: AsyncMock = AsyncMock(
+        spec=keitaro_dependencies_module.KeitaroClient
+    )
     client_factory: AsyncMock = AsyncMock(return_value=client_mock)
     service_factory: MagicMock = MagicMock(
-        wraps=dependencies_module.CampaignService
+        wraps=campaign_dependencies_module.CampaignService
     )
     monkeypatch.setattr(
         target=main_module,
@@ -45,12 +48,13 @@ async def test_dependencies_reuse_client_owned_by_lifespan(
         value=client_factory,
     )
     monkeypatch.setattr(
-        target=dependencies_module,
+        target=campaign_dependencies_module,
         name="CampaignService",
         value=service_factory,
     )
     _register_service_endpoint(
-        http_app=http_app, dependencies_module=dependencies_module
+        http_app=http_app,
+        campaign_module=campaign_dependencies_module,
     )
 
     async with http_app.router.lifespan_context(http_app):
@@ -72,15 +76,18 @@ async def test_dependencies_reuse_client_owned_by_lifespan(
 
 @pytest.mark.anyio
 async def test_service_dependency_accepts_client_override(
-    dependencies_module: ModuleType,
+    campaign_dependencies_module: ModuleType,
+    keitaro_dependencies_module: ModuleType,
     http_app: FastAPI,
     http_client: AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Allow replacing the client provider without populating app state."""
-    client_mock: AsyncMock = AsyncMock(spec=dependencies_module.KeitaroClient)
+    client_mock: AsyncMock = AsyncMock(
+        spec=keitaro_dependencies_module.KeitaroClient
+    )
     service_factory: MagicMock = MagicMock(
-        wraps=dependencies_module.CampaignService
+        wraps=campaign_dependencies_module.CampaignService
     )
 
     async def override_keitaro_client() -> object:
@@ -89,16 +96,17 @@ async def test_service_dependency_accepts_client_override(
 
     monkeypatch.setitem(
         dic=http_app.dependency_overrides,
-        name=dependencies_module.provide_keitaro_client,
+        name=keitaro_dependencies_module.provide_keitaro_client,
         value=override_keitaro_client,
     )
     monkeypatch.setattr(
-        target=dependencies_module,
+        target=campaign_dependencies_module,
         name="CampaignService",
         value=service_factory,
     )
     _register_service_endpoint(
-        http_app=http_app, dependencies_module=dependencies_module
+        http_app=http_app,
+        campaign_module=campaign_dependencies_module,
     )
 
     response: Response = await http_client.get(url="/dependency-check")

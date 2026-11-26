@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from pydantic import SecretStr
 
 if TYPE_CHECKING:
-    from src.config.app_settings import AppSettings
+    from src.core.settings import Settings
 
 API_KEY: str = "app-factory-tests-only"
 
@@ -30,13 +30,13 @@ def configure_logging_mock(
 @pytest.mark.parametrize(argnames="app_debug", argvalues=[False, True])
 def test_create_app_configures_fastapi(
     main_module: ModuleType,
-    app_settings_class: type[AppSettings],
+    settings_class: type[Settings],
     monkeypatch: pytest.MonkeyPatch,
     configure_logging_mock: MagicMock,
     app_debug: bool,
 ) -> None:
     """Apply configured metadata, debug mode and application routes."""
-    app_settings: AppSettings = app_settings_class(
+    settings: Settings = settings_class(
         _env_file=None,
         keitaro_api_key=SecretStr(API_KEY),
         app_debug=app_debug,
@@ -45,9 +45,7 @@ def test_create_app_configures_fastapi(
         app_description="Application factory test description",
         log_level="DEBUG",
     )
-    monkeypatch.setattr(
-        target=main_module, name="app_settings", value=app_settings
-    )
+    monkeypatch.setattr(target=main_module, name="settings", value=settings)
 
     app: FastAPI = main_module.create_app()
 
@@ -67,22 +65,20 @@ def test_create_app_configures_fastapi(
 
 def test_create_app_configures_logging_on_every_call(
     main_module: ModuleType,
-    app_settings_class: type[AppSettings],
+    settings_class: type[Settings],
     configure_logging_mock: MagicMock,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Configure logging with the current level on every factory call."""
-    app_settings: AppSettings = app_settings_class(
+    settings: Settings = settings_class(
         _env_file=None,
         keitaro_api_key=SecretStr(API_KEY),
         log_level="DEBUG",
     )
-    monkeypatch.setattr(
-        target=main_module, name="app_settings", value=app_settings
-    )
+    monkeypatch.setattr(target=main_module, name="settings", value=settings)
 
     main_module.create_app()
-    app_settings.log_level = "ERROR"
+    settings.log_level = "ERROR"
     main_module.create_app()
 
     assert configure_logging_mock.call_args_list == [
@@ -104,12 +100,12 @@ def test_create_app_returns_separate_instances(
 def test_main_exposes_app(main_module: ModuleType) -> None:
     """Expose an initialized FastAPI application for ASGI servers."""
     assert isinstance(main_module.app, FastAPI)
-    assert main_module.app.title == main_module.app_settings.app_title
-    assert main_module.app.version == main_module.app_settings.app_version
+    assert main_module.app.title == main_module.settings.app_title
+    assert main_module.app.version == main_module.settings.app_version
     assert main_module.app.description == (
-        main_module.app_settings.app_description
+        main_module.settings.app_description
     )
-    assert main_module.app.debug is main_module.app_settings.app_debug
+    assert main_module.app.debug is main_module.settings.app_debug
     assert "/livez" in main_module.app.openapi()["paths"]
 
 

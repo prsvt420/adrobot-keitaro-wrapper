@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
 if TYPE_CHECKING:
-    from src.config.app_settings import AppSettings
+    from src.core.settings import Settings
 
 
 @pytest.fixture(autouse=True)
@@ -32,29 +32,37 @@ def _isolate_settings_environment(
 
 
 @pytest.fixture
-def app_settings_class(
+def settings_class(
     monkeypatch: pytest.MonkeyPatch,
     _isolate_settings_environment: None,
-) -> type[AppSettings]:
+) -> type[Settings]:
     """Import settings with a temporary placeholder API key."""
     with monkeypatch.context() as bootstrap:
         bootstrap.setenv("KEITARO_API_KEY", "pytest-bootstrap-key")
-        from src.config.app_settings import AppSettings
+        from src.core.settings import Settings
 
-    return AppSettings
+    return Settings
 
 
 @pytest.fixture
-def dependencies_module(
-    app_settings_class: type[AppSettings],
+def keitaro_dependencies_module(
+    settings_class: type[Settings],
 ) -> ModuleType:
-    """Import dependency providers after isolating application settings."""
-    return import_module(name="src.dependencies")
+    """Import Keitaro providers after isolating application settings."""
+    return import_module(name="src.integrations.keitaro.dependencies")
+
+
+@pytest.fixture
+def campaign_dependencies_module(
+    settings_class: type[Settings],
+) -> ModuleType:
+    """Import campaign providers after isolating application settings."""
+    return import_module(name="src.modules.campaigns.dependencies")
 
 
 @pytest.fixture
 def main_module(
-    app_settings_class: type[AppSettings],
+    settings_class: type[Settings],
     monkeypatch: pytest.MonkeyPatch,
 ) -> ModuleType:
     """Import the ASGI entry point without replacing pytest handlers."""

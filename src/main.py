@@ -5,10 +5,11 @@ from time import monotonic
 
 from fastapi import FastAPI
 
-from src.config import app_settings, configure_logging
-from src.keitaro import KeitaroClient, create_keitaro_client
-from src.middlewares import RequestIDMiddleware, RequestLoggingMiddleware
-from src.routers import probe_router
+from src.api.middlewares import RequestIDMiddleware, RequestLoggingMiddleware
+from src.core.logging import configure_logging
+from src.core.settings import settings
+from src.integrations.keitaro import KeitaroClient, create_keitaro_client
+from src.modules.probes import router
 
 logger: Logger = getLogger(name=__name__)
 
@@ -47,20 +48,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     """Create and configure FastAPI app."""
-    configure_logging(log_level=app_settings.log_level)
+    configure_logging(log_level=settings.log_level)
 
     app: FastAPI = FastAPI(
-        debug=app_settings.app_debug,
-        title=app_settings.app_title,
-        version=app_settings.app_version,
-        description=app_settings.app_description,
+        debug=settings.app_debug,
+        title=settings.app_title,
+        version=settings.app_version,
+        description=settings.app_description,
         lifespan=lifespan,
     )
 
     app.add_middleware(middleware_class=RequestLoggingMiddleware)
     app.add_middleware(middleware_class=RequestIDMiddleware)
 
-    app.include_router(router=probe_router)
+    app.include_router(router=router)
 
     return app
 
