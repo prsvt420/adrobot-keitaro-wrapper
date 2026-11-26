@@ -7,24 +7,24 @@ from pydantic import BaseModel, JsonValue
 @pytest.mark.parametrize(
     argnames=("schema_name", "json"),
     argvalues=[
-        ("CampaignGroupResponseSchema", {"id": 1, "name": "Campaigns"}),
-        ("CampaignResponseSchema", {"id": 12, "name": "Campaign"}),
-        ("CreateCampaignRequestSchema", {"name": "Campaign"}),
+        ("KeitaroCampaignGroupResponseSchema", {"id": 1, "name": "Campaigns"}),
+        ("KeitaroCampaignResponseSchema", {"id": 12, "name": "Campaign"}),
+        ("KeitaroCreateCampaignRequestSchema", {"name": "Campaign"}),
         (
-            "CreateStreamRequestSchema",
+            "KeitaroCreateStreamRequestSchema",
             {"campaign_id": 12, "name": "Default"},
         ),
-        ("DomainResponseSchema", {"id": 1, "name": "example.com"}),
-        ("OfferResponseSchema", {"id": 42, "name": "Offer"}),
-        ("StreamFilterSchema", {"name": "country", "mode": "accept"}),
-        ("StreamOfferSchema", {"offer_id": 42, "share": 100}),
+        ("KeitaroDomainResponseSchema", {"id": 1, "name": "example.com"}),
+        ("KeitaroOfferResponseSchema", {"id": 42, "name": "Offer"}),
+        ("KeitaroStreamFilterSchema", {"name": "country", "mode": "accept"}),
+        ("KeitaroStreamOfferSchema", {"offer_id": 42, "share": 100}),
         (
-            "StreamResponseSchema",
+            "KeitaroStreamResponseSchema",
             {"id": 31, "campaign_id": 12, "name": "Default"},
         ),
-        ("TrafficSourceResponseSchema", {"id": 1, "name": "Source"}),
-        ("UpdateCampaignRequestSchema", {}),
-        ("UpdateStreamRequestSchema", {}),
+        ("KeitaroTrafficSourceResponseSchema", {"id": 1, "name": "Source"}),
+        ("KeitaroUpdateCampaignRequestSchema", {}),
+        ("KeitaroUpdateStreamRequestSchema", {}),
     ],
 )
 def test_schemas_preserve_unknown_json_fields(
@@ -56,7 +56,7 @@ def test_offer_accepts_upstream_values_formats(
 ) -> None:
     """Accept both emulator strings and documented array values."""
     offer: BaseModel = (
-        keitaro_schemas_module.OfferResponseSchema.model_validate(
+        keitaro_schemas_module.KeitaroOfferResponseSchema.model_validate(
             obj={"id": 42, "name": "Offer", "values": values}
         )
     )
@@ -72,7 +72,7 @@ def test_offer_accepts_upstream_values_formats(
     argnames=("schema_name", "json"),
     argvalues=[
         (
-            "StreamResponseSchema",
+            "KeitaroStreamResponseSchema",
             {
                 "id": 31,
                 "campaign_id": 12,
@@ -89,9 +89,9 @@ def test_offer_accepts_upstream_values_formats(
                 "offers": [{"offer_id": 42, "share": 100}],
             },
         ),
-        ("UpdateStreamRequestSchema", {"weight": 12.5}),
+        ("KeitaroUpdateStreamRequestSchema", {"weight": 12.5}),
         (
-            "TrafficSourceResponseSchema",
+            "KeitaroTrafficSourceResponseSchema",
             {"id": 1, "name": "Source", "traffic_loss": 0.25},
         ),
     ],

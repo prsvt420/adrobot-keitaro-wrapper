@@ -7,9 +7,9 @@ import pytest
 
 if TYPE_CHECKING:
     from src.keitaro.schemas import (
-        CampaignResponseSchema,
-        CreateCampaignRequestSchema,
-        CreateStreamRequestSchema,
+        KeitaroCampaignResponseSchema,
+        KeitaroCreateCampaignRequestSchema,
+        KeitaroCreateStreamRequestSchema,
     )
     from src.services import CampaignService
 
@@ -36,23 +36,25 @@ if TYPE_CHECKING:
 async def test_create_campaign_configures_campaign_and_ordered_streams(
     campaign_service: CampaignService,
     keitaro_client_mock: AsyncMock,
-    campaign_response: CampaignResponseSchema,
+    campaign_response: KeitaroCampaignResponseSchema,
     campaign_name: str,
     geo_country: str,
     expected_name: str,
     expected_geo: str,
 ) -> None:
     """Create both streams using normalized input and configured defaults."""
-    response: CampaignResponseSchema = await campaign_service.create_campaign(
-        campaign_name=campaign_name,
-        geo_country=geo_country,
-        offer_id=902,
+    response: KeitaroCampaignResponseSchema = (
+        await campaign_service.create_campaign(
+            campaign_name=campaign_name,
+            geo_country=geo_country,
+            offer_id=902,
+        )
     )
 
     assert response is campaign_response
     keitaro_client_mock.get_offer.assert_awaited_once_with(offer_id=902)
     keitaro_client_mock.create_campaign.assert_awaited_once()
-    campaign_request: CreateCampaignRequestSchema = (
+    campaign_request: KeitaroCreateCampaignRequestSchema = (
         keitaro_client_mock.create_campaign.await_args.kwargs["json"]
     )
     assert campaign_request.model_dump(
@@ -65,10 +67,10 @@ async def test_create_campaign_configures_campaign_and_ordered_streams(
     }
 
     assert keitaro_client_mock.create_stream.await_count == 2
-    geo_request: CreateStreamRequestSchema = (
+    geo_request: KeitaroCreateStreamRequestSchema = (
         keitaro_client_mock.create_stream.await_args_list[0].kwargs["json"]
     )
-    offer_request: CreateStreamRequestSchema = (
+    offer_request: KeitaroCreateStreamRequestSchema = (
         keitaro_client_mock.create_stream.await_args_list[1].kwargs["json"]
     )
     assert geo_request.model_dump(

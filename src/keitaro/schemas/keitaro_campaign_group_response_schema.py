@@ -3,7 +3,7 @@ from typing import ClassVar
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 
-class CampaignGroupResponseSchema(BaseModel):
+class KeitaroCampaignGroupResponseSchema(BaseModel):
     """Keitaro campaign group response schema."""
 
     __pydantic_extra__: dict[str, JsonValue] = Field(init=False)

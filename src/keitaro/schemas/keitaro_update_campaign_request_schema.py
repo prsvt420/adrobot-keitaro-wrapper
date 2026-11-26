@@ -3,12 +3,12 @@ from typing import ClassVar
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 
-class CreateCampaignRequestSchema(BaseModel):
-    """Create Keitaro campaign request schema."""
+class KeitaroUpdateCampaignRequestSchema(BaseModel):
+    """Update Keitaro campaign request schema."""
 
     __pydantic_extra__: dict[str, JsonValue] = Field(init=False)
 
-    name: str = Field(min_length=1, description="Campaign name.")
+    name: str | None = Field(default=None, min_length=1)
     alias: str | None = Field(default=None)
     domain_id: int | None = Field(default=None)
     group_id: int | None = Field(default=None)

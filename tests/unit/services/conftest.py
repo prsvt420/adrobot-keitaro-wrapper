@@ -10,7 +10,7 @@ from pydantic import HttpUrl, SecretStr
 
 if TYPE_CHECKING:
     from src.config.app_settings import AppSettings
-    from src.keitaro.schemas import CampaignResponseSchema
+    from src.keitaro.schemas import KeitaroCampaignResponseSchema
     from src.services import CampaignService
 
 
@@ -44,10 +44,10 @@ def campaign_service_module(
 @pytest.fixture
 def campaign_response(
     campaign_service_module: ModuleType,
-) -> CampaignResponseSchema:
+) -> KeitaroCampaignResponseSchema:
     """Return the campaign entity supplied by the upstream client."""
-    response: CampaignResponseSchema = (
-        campaign_service_module.CampaignResponseSchema(
+    response: KeitaroCampaignResponseSchema = (
+        campaign_service_module.KeitaroCampaignResponseSchema(
             id=401, name="Campaign returned by Keitaro", alias="generated"
         )
     )
@@ -57,17 +57,24 @@ def campaign_response(
 @pytest.fixture
 def keitaro_client_mock(
     campaign_service_module: ModuleType,
-    campaign_response: CampaignResponseSchema,
+    campaign_response: KeitaroCampaignResponseSchema,
 ) -> AsyncMock:
     """Replace all Keitaro operations with isolated asynchronous mocks."""
-    from src.keitaro.schemas import OfferResponseSchema, StreamResponseSchema
+    from src.keitaro.schemas import (
+        KeitaroOfferResponseSchema,
+        KeitaroStreamResponseSchema,
+    )
 
     client: AsyncMock = AsyncMock(spec=campaign_service_module.KeitaroClient)
-    client.get_offer.return_value = OfferResponseSchema(id=902, name="Offer")
+    client.get_offer.return_value = KeitaroOfferResponseSchema(
+        id=902, name="Offer"
+    )
     client.create_campaign.return_value = campaign_response
     client.create_stream.side_effect = [
-        StreamResponseSchema(id=501, campaign_id=401, name="Geo stream"),
-        StreamResponseSchema(id=502, campaign_id=401, name="Offers"),
+        KeitaroStreamResponseSchema(
+            id=501, campaign_id=401, name="Geo stream"
+        ),
+        KeitaroStreamResponseSchema(id=502, campaign_id=401, name="Offers"),
     ]
     client.delete_campaign.return_value = None
     return client

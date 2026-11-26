@@ -3,7 +3,7 @@ from typing import ClassVar
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 
-class StreamOfferSchema(BaseModel):
+class KeitaroStreamOfferSchema(BaseModel):
     """Keitaro stream offer schema."""
 
     __pydantic_extra__: dict[str, JsonValue] = Field(init=False)

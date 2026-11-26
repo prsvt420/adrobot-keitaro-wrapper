@@ -7,15 +7,17 @@ import pytest
 from pydantic import BaseModel, JsonValue, ValidationError
 
 if TYPE_CHECKING:
-    from src.keitaro.schemas import CreateStreamRequestSchema
+    from src.keitaro.schemas import KeitaroCreateStreamRequestSchema
 
 
 def test_create_stream_requires_only_campaign_and_name(
     keitaro_schemas_module: ModuleType,
 ) -> None:
     """Leave optional stream settings to the Keitaro defaults."""
-    stream: BaseModel = keitaro_schemas_module.CreateStreamRequestSchema(
-        campaign_id=12, name="Default"
+    stream: BaseModel = (
+        keitaro_schemas_module.KeitaroCreateStreamRequestSchema(
+            campaign_id=12, name="Default"
+        )
     )
 
     assert stream.model_dump(mode="json", exclude_unset=True) == {
@@ -28,12 +30,12 @@ def test_create_stream_requires_only_campaign_and_name(
     argnames=("schema_name", "json"),
     argvalues=[
         (
-            "CreateStreamRequestSchema",
+            "KeitaroCreateStreamRequestSchema",
             {"campaign_id": 12, "name": "Default"},
         ),
-        ("UpdateStreamRequestSchema", {}),
+        ("KeitaroUpdateStreamRequestSchema", {}),
         (
-            "StreamResponseSchema",
+            "KeitaroStreamResponseSchema",
             {"id": 31, "campaign_id": 12, "name": "Default"},
         ),
     ],
@@ -79,8 +81,8 @@ def test_create_stream_serializes_nested_filters_and_offers(
         ],
         "offers": [{"offer_id": 42, "share": 100}],
     }
-    stream: CreateStreamRequestSchema = (
-        keitaro_schemas_module.CreateStreamRequestSchema.model_validate(
+    stream: KeitaroCreateStreamRequestSchema = (
+        keitaro_schemas_module.KeitaroCreateStreamRequestSchema.model_validate(
             obj=json
         )
     )
@@ -89,11 +91,11 @@ def test_create_stream_serializes_nested_filters_and_offers(
     assert stream.offers is not None
     assert isinstance(
         stream.filters[0],
-        keitaro_schemas_module.StreamFilterSchema,
+        keitaro_schemas_module.KeitaroStreamFilterSchema,
     )
     assert isinstance(
         stream.offers[0],
-        keitaro_schemas_module.StreamOfferSchema,
+        keitaro_schemas_module.KeitaroStreamOfferSchema,
     )
     assert (
         stream.model_dump(mode="json", by_alias=True, exclude_unset=True)
@@ -118,7 +120,7 @@ def test_update_stream_preserves_explicit_replacements(
 ) -> None:
     """Keep empty arrays and null values while omitting untouched fields."""
     update: BaseModel = (
-        keitaro_schemas_module.UpdateStreamRequestSchema.model_validate(
+        keitaro_schemas_module.KeitaroUpdateStreamRequestSchema.model_validate(
             obj=json
         )
     )
@@ -133,43 +135,43 @@ def test_update_stream_preserves_explicit_replacements(
     argnames=("schema_name", "json", "location", "error_type"),
     argvalues=[
         (
-            "CreateStreamRequestSchema",
+            "KeitaroCreateStreamRequestSchema",
             {"name": "Default"},
             ("campaign_id",),
             "missing",
         ),
         (
-            "CreateStreamRequestSchema",
+            "KeitaroCreateStreamRequestSchema",
             {"campaign_id": 12},
             ("name",),
             "missing",
         ),
         (
-            "CreateStreamRequestSchema",
+            "KeitaroCreateStreamRequestSchema",
             {"campaign_id": 0, "name": "Default"},
             ("campaign_id",),
             "greater_than",
         ),
         (
-            "CreateStreamRequestSchema",
+            "KeitaroCreateStreamRequestSchema",
             {"campaign_id": 12, "name": ""},
             ("name",),
             "string_too_short",
         ),
         (
-            "UpdateStreamRequestSchema",
+            "KeitaroUpdateStreamRequestSchema",
             {"campaign_id": -1},
             ("campaign_id",),
             "greater_than",
         ),
         (
-            "UpdateStreamRequestSchema",
+            "KeitaroUpdateStreamRequestSchema",
             {"name": ""},
             ("name",),
             "string_too_short",
         ),
         (
-            "UpdateStreamRequestSchema",
+            "KeitaroUpdateStreamRequestSchema",
             {"offers": [{"offer_id": 42, "share": -1}]},
             ("offers", 0, "share"),
             "greater_than_equal",
@@ -202,7 +204,7 @@ def test_stream_offer_accepts_nonnegative_shares(
     keitaro_schemas_module: ModuleType, share: int
 ) -> None:
     """Accept zero shares without inventing an upstream maximum."""
-    offer: BaseModel = keitaro_schemas_module.StreamOfferSchema(
+    offer: BaseModel = keitaro_schemas_module.KeitaroStreamOfferSchema(
         offer_id=42, share=share
     )
 

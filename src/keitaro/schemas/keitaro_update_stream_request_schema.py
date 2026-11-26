@@ -2,11 +2,15 @@ from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from src.keitaro.schemas.stream_filter_schema import StreamFilterSchema
-from src.keitaro.schemas.stream_offer_schema import StreamOfferSchema
+from src.keitaro.schemas.keitaro_stream_filter_schema import (
+    KeitaroStreamFilterSchema,
+)
+from src.keitaro.schemas.keitaro_stream_offer_schema import (
+    KeitaroStreamOfferSchema,
+)
 
 
-class UpdateStreamRequestSchema(BaseModel):
+class KeitaroUpdateStreamRequestSchema(BaseModel):
     """Update Keitaro stream request schema."""
 
     __pydantic_extra__: dict[str, JsonValue] = Field(init=False)
@@ -23,8 +27,8 @@ class UpdateStreamRequestSchema(BaseModel):
     collect_clicks: bool | None = Field(default=None)
     position: int | None = Field(default=None)
     weight: float | None = Field(default=None)
-    filters: list[StreamFilterSchema] | None = Field(default=None)
-    offers: list[StreamOfferSchema] | None = Field(default=None)
+    filters: list[KeitaroStreamFilterSchema] | None = Field(default=None)
+    offers: list[KeitaroStreamOfferSchema] | None = Field(default=None)
 
     model_config: ClassVar[ConfigDict] = ConfigDict(
         extra="allow", validate_by_name=True

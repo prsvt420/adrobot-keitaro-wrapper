@@ -9,7 +9,7 @@ from httpx import ConnectError
 
 if TYPE_CHECKING:
     from src.keitaro import KeitaroClientError
-    from src.keitaro.schemas import CampaignResponseSchema
+    from src.keitaro.schemas import KeitaroCampaignResponseSchema
     from src.services import CampaignService
 
 
@@ -61,7 +61,7 @@ async def test_campaign_service_rolls_back_after_stream_failure(
     campaign_service: CampaignService,
     campaign_service_module: ModuleType,
     keitaro_client_mock: AsyncMock,
-    campaign_response: CampaignResponseSchema,
+    campaign_response: KeitaroCampaignResponseSchema,
     failed_stream_number: int,
 ) -> None:
     """Delete the newly created campaign when either stream cannot be saved."""
@@ -106,7 +106,7 @@ async def test_campaign_service_preserves_creation_error_when_rollback_fails(
     campaign_service: CampaignService,
     campaign_service_module: ModuleType,
     keitaro_client_mock: AsyncMock,
-    campaign_response: CampaignResponseSchema,
+    campaign_response: KeitaroCampaignResponseSchema,
     failed_stream_number: int,
 ) -> None:
     """Retain the creation failure and identify a campaign needing cleanup."""

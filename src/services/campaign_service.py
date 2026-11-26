@@ -3,11 +3,11 @@ import re
 from src.config import app_settings
 from src.keitaro import KeitaroClient, KeitaroClientError
 from src.keitaro.schemas import (
-    CampaignResponseSchema,
-    CreateCampaignRequestSchema,
-    CreateStreamRequestSchema,
-    StreamFilterSchema,
-    StreamOfferSchema,
+    KeitaroCampaignResponseSchema,
+    KeitaroCreateCampaignRequestSchema,
+    KeitaroCreateStreamRequestSchema,
+    KeitaroStreamFilterSchema,
+    KeitaroStreamOfferSchema,
 )
 
 
@@ -26,7 +26,7 @@ class CampaignService:
         campaign_name: str,
         geo_country: str,
         offer_id: int,
-    ) -> CampaignResponseSchema:
+    ) -> KeitaroCampaignResponseSchema:
         """Create a campaign with country and offer streams."""
         campaign_name = campaign_name.strip()
         geo_country = geo_country.strip().upper()
@@ -45,9 +45,9 @@ class CampaignService:
         if not campaign_name.startswith(prefix):
             campaign_name = f"{prefix}{campaign_name}"
 
-        campaign_response_schema: CampaignResponseSchema = (
+        campaign_response_schema: KeitaroCampaignResponseSchema = (
             await self._keitaro_client.create_campaign(
-                json=CreateCampaignRequestSchema(
+                json=KeitaroCreateCampaignRequestSchema(
                     name=campaign_name,
                     domain_id=app_settings.keitaro_default_domain_id,
                     group_id=app_settings.keitaro_default_group_id,
@@ -86,7 +86,7 @@ class CampaignService:
     ) -> None:
         """Create a redirect stream filtered by country."""
         await self._keitaro_client.create_stream(
-            json=CreateStreamRequestSchema(
+            json=KeitaroCreateStreamRequestSchema(
                 campaign_id=campaign_id,
                 name=f"Geo {geo_country}",
                 type="regular",
@@ -96,7 +96,7 @@ class CampaignService:
                 action_payload=str(app_settings.keitaro_geo_redirect_url),
                 position=1,
                 filters=[
-                    StreamFilterSchema(
+                    KeitaroStreamFilterSchema(
                         name="country",
                         mode="accept",
                         payload=[geo_country],
@@ -110,7 +110,7 @@ class CampaignService:
     ) -> None:
         """Create the default stream for the selected offer."""
         await self._keitaro_client.create_stream(
-            json=CreateStreamRequestSchema(
+            json=KeitaroCreateStreamRequestSchema(
                 campaign_id=campaign_id,
                 name="Offers",
                 type="default",
@@ -118,7 +118,7 @@ class CampaignService:
                 schema_="landings",
                 position=2,
                 offers=[
-                    StreamOfferSchema(
+                    KeitaroStreamOfferSchema(
                         offer_id=offer_id,
                         share=100,
                         state="active",

@@ -13,47 +13,47 @@ from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
 from src.config import app_settings
 from src.keitaro.exceptions import KeitaroClientError, KeitaroHTTPError
 from src.keitaro.schemas import (
-    CampaignGroupResponseSchema,
-    CampaignResponseSchema,
-    CreateCampaignRequestSchema,
-    CreateStreamRequestSchema,
-    DomainResponseSchema,
-    OfferResponseSchema,
-    StreamResponseSchema,
-    TrafficSourceResponseSchema,
-    UpdateCampaignRequestSchema,
-    UpdateStreamRequestSchema,
+    KeitaroCampaignGroupResponseSchema,
+    KeitaroCampaignResponseSchema,
+    KeitaroCreateCampaignRequestSchema,
+    KeitaroCreateStreamRequestSchema,
+    KeitaroDomainResponseSchema,
+    KeitaroOfferResponseSchema,
+    KeitaroStreamResponseSchema,
+    KeitaroTrafficSourceResponseSchema,
+    KeitaroUpdateCampaignRequestSchema,
+    KeitaroUpdateStreamRequestSchema,
 )
 
 ResponseT = TypeVar("ResponseT")
 
-_CAMPAIGN_ADAPTER: TypeAdapter[CampaignResponseSchema] = TypeAdapter(
-    CampaignResponseSchema
+_CAMPAIGN_ADAPTER: TypeAdapter[KeitaroCampaignResponseSchema] = TypeAdapter(
+    KeitaroCampaignResponseSchema
 )
-_CAMPAIGNS_ADAPTER: TypeAdapter[list[CampaignResponseSchema]] = TypeAdapter(
-    list[CampaignResponseSchema]
+_CAMPAIGNS_ADAPTER: TypeAdapter[list[KeitaroCampaignResponseSchema]] = (
+    TypeAdapter(list[KeitaroCampaignResponseSchema])
 )
-_STREAM_ADAPTER: TypeAdapter[StreamResponseSchema] = TypeAdapter(
-    StreamResponseSchema
+_STREAM_ADAPTER: TypeAdapter[KeitaroStreamResponseSchema] = TypeAdapter(
+    KeitaroStreamResponseSchema
 )
-_STREAMS_ADAPTER: TypeAdapter[list[StreamResponseSchema]] = TypeAdapter(
-    list[StreamResponseSchema]
+_STREAMS_ADAPTER: TypeAdapter[list[KeitaroStreamResponseSchema]] = TypeAdapter(
+    list[KeitaroStreamResponseSchema]
 )
-_OFFER_ADAPTER: TypeAdapter[OfferResponseSchema] = TypeAdapter(
-    OfferResponseSchema
+_OFFER_ADAPTER: TypeAdapter[KeitaroOfferResponseSchema] = TypeAdapter(
+    KeitaroOfferResponseSchema
 )
-_OFFERS_ADAPTER: TypeAdapter[list[OfferResponseSchema]] = TypeAdapter(
-    list[OfferResponseSchema]
+_OFFERS_ADAPTER: TypeAdapter[list[KeitaroOfferResponseSchema]] = TypeAdapter(
+    list[KeitaroOfferResponseSchema]
 )
-_CAMPAIGN_GROUPS_ADAPTER: TypeAdapter[list[CampaignGroupResponseSchema]] = (
-    TypeAdapter(list[CampaignGroupResponseSchema])
+_CAMPAIGN_GROUPS_ADAPTER: TypeAdapter[
+    list[KeitaroCampaignGroupResponseSchema]
+] = TypeAdapter(list[KeitaroCampaignGroupResponseSchema])
+_DOMAINS_ADAPTER: TypeAdapter[list[KeitaroDomainResponseSchema]] = TypeAdapter(
+    list[KeitaroDomainResponseSchema]
 )
-_DOMAINS_ADAPTER: TypeAdapter[list[DomainResponseSchema]] = TypeAdapter(
-    list[DomainResponseSchema]
-)
-_TRAFFIC_SOURCES_ADAPTER: TypeAdapter[list[TrafficSourceResponseSchema]] = (
-    TypeAdapter(list[TrafficSourceResponseSchema])
-)
+_TRAFFIC_SOURCES_ADAPTER: TypeAdapter[
+    list[KeitaroTrafficSourceResponseSchema]
+] = TypeAdapter(list[KeitaroTrafficSourceResponseSchema])
 _JSON_ADAPTER: TypeAdapter[JsonValue] = TypeAdapter(JsonValue)
 
 
@@ -73,7 +73,7 @@ class KeitaroClient:
         *,
         offset: int | None = None,
         limit: int | None = None,
-    ) -> list[CampaignResponseSchema]:
+    ) -> list[KeitaroCampaignResponseSchema]:
         """Return campaigns using the requested pagination."""
         params: dict[str, str | int] = {}
         if offset is not None:
@@ -88,7 +88,9 @@ class KeitaroClient:
             params=params,
         )
 
-    async def get_campaign(self, campaign_id: int) -> CampaignResponseSchema:
+    async def get_campaign(
+        self, campaign_id: int
+    ) -> KeitaroCampaignResponseSchema:
         """Return a campaign by its ID."""
         return await self._request(
             method="GET",
@@ -97,8 +99,8 @@ class KeitaroClient:
         )
 
     async def create_campaign(
-        self, json: CreateCampaignRequestSchema
-    ) -> CampaignResponseSchema:
+        self, json: KeitaroCreateCampaignRequestSchema
+    ) -> KeitaroCampaignResponseSchema:
         """Create a campaign using the supplied fields."""
         return await self._request(
             method="POST",
@@ -108,8 +110,8 @@ class KeitaroClient:
         )
 
     async def update_campaign(
-        self, campaign_id: int, json: UpdateCampaignRequestSchema
-    ) -> CampaignResponseSchema:
+        self, campaign_id: int, json: KeitaroUpdateCampaignRequestSchema
+    ) -> KeitaroCampaignResponseSchema:
         """Update the supplied campaign fields."""
         return await self._request(
             method="PUT",
@@ -128,7 +130,7 @@ class KeitaroClient:
 
     async def enable_campaign(
         self, campaign_id: int
-    ) -> CampaignResponseSchema:
+    ) -> KeitaroCampaignResponseSchema:
         """Enable a campaign."""
         return await self._request(
             method="POST",
@@ -138,7 +140,7 @@ class KeitaroClient:
 
     async def disable_campaign(
         self, campaign_id: int
-    ) -> CampaignResponseSchema:
+    ) -> KeitaroCampaignResponseSchema:
         """Disable a campaign."""
         return await self._request(
             method="POST",
@@ -148,7 +150,7 @@ class KeitaroClient:
 
     async def get_campaign_streams(
         self, campaign_id: int
-    ) -> list[StreamResponseSchema]:
+    ) -> list[KeitaroStreamResponseSchema]:
         """Return a campaign's streams in their configured order."""
         return await self._request(
             method="GET",
@@ -156,7 +158,7 @@ class KeitaroClient:
             response_adapter=_STREAMS_ADAPTER,
         )
 
-    async def get_stream(self, stream_id: int) -> StreamResponseSchema:
+    async def get_stream(self, stream_id: int) -> KeitaroStreamResponseSchema:
         """Return a stream with its filters and offers."""
         return await self._request(
             method="GET",
@@ -165,8 +167,8 @@ class KeitaroClient:
         )
 
     async def create_stream(
-        self, json: CreateStreamRequestSchema
-    ) -> StreamResponseSchema:
+        self, json: KeitaroCreateStreamRequestSchema
+    ) -> KeitaroStreamResponseSchema:
         """Create a stream using fields including campaign_id and name."""
         return await self._request(
             method="POST",
@@ -176,8 +178,8 @@ class KeitaroClient:
         )
 
     async def update_stream(
-        self, stream_id: int, json: UpdateStreamRequestSchema
-    ) -> StreamResponseSchema:
+        self, stream_id: int, json: KeitaroUpdateStreamRequestSchema
+    ) -> KeitaroStreamResponseSchema:
         """Update a stream, replacing supplied offers and filters entirely."""
         return await self._request(
             method="PUT",
@@ -194,7 +196,9 @@ class KeitaroClient:
             response_adapter=_JSON_ADAPTER,
         )
 
-    async def enable_stream(self, stream_id: int) -> StreamResponseSchema:
+    async def enable_stream(
+        self, stream_id: int
+    ) -> KeitaroStreamResponseSchema:
         """Enable a stream."""
         return await self._request(
             method="POST",
@@ -202,7 +206,9 @@ class KeitaroClient:
             response_adapter=_STREAM_ADAPTER,
         )
 
-    async def disable_stream(self, stream_id: int) -> StreamResponseSchema:
+    async def disable_stream(
+        self, stream_id: int
+    ) -> KeitaroStreamResponseSchema:
         """Disable a stream."""
         return await self._request(
             method="POST",
@@ -210,7 +216,7 @@ class KeitaroClient:
             response_adapter=_STREAM_ADAPTER,
         )
 
-    async def get_offers(self) -> list[OfferResponseSchema]:
+    async def get_offers(self) -> list[KeitaroOfferResponseSchema]:
         """Return the available offers."""
         return await self._request(
             method="GET",
@@ -218,7 +224,7 @@ class KeitaroClient:
             response_adapter=_OFFERS_ADAPTER,
         )
 
-    async def get_offer(self, offer_id: int) -> OfferResponseSchema:
+    async def get_offer(self, offer_id: int) -> KeitaroOfferResponseSchema:
         """Return an offer by its ID."""
         return await self._request(
             method="GET",
@@ -226,7 +232,9 @@ class KeitaroClient:
             response_adapter=_OFFER_ADAPTER,
         )
 
-    async def get_campaign_groups(self) -> list[CampaignGroupResponseSchema]:
+    async def get_campaign_groups(
+        self,
+    ) -> list[KeitaroCampaignGroupResponseSchema]:
         """Return the available campaign groups."""
         return await self._request(
             method="GET",
@@ -235,7 +243,7 @@ class KeitaroClient:
             params={"type": "campaigns"},
         )
 
-    async def get_domains(self) -> list[DomainResponseSchema]:
+    async def get_domains(self) -> list[KeitaroDomainResponseSchema]:
         """Return the available domains."""
         return await self._request(
             method="GET",
@@ -243,7 +251,9 @@ class KeitaroClient:
             response_adapter=_DOMAINS_ADAPTER,
         )
 
-    async def get_traffic_sources(self) -> list[TrafficSourceResponseSchema]:
+    async def get_traffic_sources(
+        self,
+    ) -> list[KeitaroTrafficSourceResponseSchema]:
         """Return the available traffic sources."""
         return await self._request(
             method="GET",
