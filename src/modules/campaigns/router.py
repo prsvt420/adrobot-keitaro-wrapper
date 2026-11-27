@@ -1,7 +1,7 @@
 from logging import Logger, getLogger
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from src.api.schemas import ErrorResponseSchema
 from src.integrations.keitaro import KeitaroClientError
@@ -17,6 +17,53 @@ from src.modules.campaigns.service import CampaignService
 logger: Logger = getLogger(name=__name__)
 
 router: APIRouter = APIRouter(prefix="/campaigns", tags=["campaigns"])
+
+
+@router.get(
+    path="",
+    response_model=list[CampaignResponseSchema],
+    responses={
+        status.HTTP_502_BAD_GATEWAY: {
+            "model": ErrorResponseSchema,
+            "description": "Keitaro request failed",
+        },
+    },
+)
+async def get_campaigns(
+    campaign_service: Annotated[
+        CampaignService,
+        Depends(dependency=provide_campaign_service),
+    ],
+    offset: Annotated[
+        int | None,
+        Query(ge=0, description="Number of campaigns to skip."),
+    ] = None,
+    limit: Annotated[
+        int | None,
+        Query(gt=0, description="Maximum number of campaigns to return."),
+    ] = None,
+) -> list[CampaignResponseSchema]:
+    """Return campaigns available in Keitaro."""
+    try:
+        campaigns: list[KeitaroCampaignResponseSchema] = (
+            await campaign_service.get_campaigns(offset=offset, limit=limit)
+        )
+    except KeitaroClientError as error:
+        logger.exception(
+            msg="Campaign retrieval failed.",
+            extra={"event": "campaigns_retrieval_failed"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Keitaro request failed.",
+        ) from error
+
+    return [
+        CampaignResponseSchema(
+            id=campaign.id, name=campaign.name, alias=campaign.alias
+        )
+        for campaign in campaigns
+    ]
 
 
 @router.post(

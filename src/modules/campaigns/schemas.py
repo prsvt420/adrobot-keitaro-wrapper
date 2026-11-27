@@ -32,8 +32,8 @@ class CreateCampaignRequestSchema(BaseModel):
 
 
 class CampaignResponseSchema(BaseModel):
-    """Campaign creation response schema."""
+    """Public campaign response schema."""
 
-    id: int = Field(gt=0, description="Created campaign identifier.")
-    name: str = Field(description="Campaign name including its prefix.")
+    id: int = Field(gt=0, description="Campaign identifier.")
+    name: str = Field(description="Campaign name.")
     alias: str | None = Field(default=None, description="Campaign alias.")

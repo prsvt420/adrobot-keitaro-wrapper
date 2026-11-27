@@ -17,7 +17,7 @@ from src.modules.campaigns.exceptions import OfferNotFoundError
 
 
 class CampaignService:
-    """Manage campaign creation and configuration."""
+    """Manage campaigns and their streams."""
 
     def __init__(
         self,
@@ -25,6 +25,16 @@ class CampaignService:
     ) -> None:
         """Initialize the service with a Keitaro client."""
         self._keitaro_client: KeitaroClient = keitaro_client
+
+    async def get_campaigns(
+        self,
+        offset: int | None = None,
+        limit: int | None = None,
+    ) -> list[KeitaroCampaignResponseSchema]:
+        """Return campaigns using the requested pagination."""
+        return await self._keitaro_client.get_campaigns(
+            offset=offset, limit=limit
+        )
 
     async def create_campaign(
         self,
