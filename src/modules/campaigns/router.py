@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from src.api.schemas import ErrorResponseSchema
 from src.integrations.keitaro import KeitaroClientError
 from src.integrations.keitaro.schemas import KeitaroCampaignResponseSchema
 from src.modules.campaigns.dependencies import provide_campaign_service
@@ -10,7 +11,6 @@ from src.modules.campaigns.exceptions import OfferNotFoundError
 from src.modules.campaigns.schemas import (
     CampaignResponseSchema,
     CreateCampaignRequestSchema,
-    ErrorResponseSchema,
 )
 from src.modules.campaigns.service import CampaignService
 

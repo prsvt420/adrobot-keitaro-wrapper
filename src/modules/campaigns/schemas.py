@@ -37,9 +37,3 @@ class CampaignResponseSchema(BaseModel):
     id: int = Field(gt=0, description="Created campaign identifier.")
     name: str = Field(description="Campaign name including its prefix.")
     alias: str | None = Field(default=None, description="Campaign alias.")
-
-
-class ErrorResponseSchema(BaseModel):
-    """HTTP error response schema."""
-
-    detail: str = Field(description="Error description.")
