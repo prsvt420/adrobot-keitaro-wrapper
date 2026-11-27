@@ -1,7 +1,11 @@
 import re
 
 from src.core.settings import settings
-from src.integrations.keitaro import KeitaroClient, KeitaroClientError
+from src.integrations.keitaro import (
+    KeitaroClient,
+    KeitaroClientError,
+    KeitaroHTTPError,
+)
 from src.integrations.keitaro.schemas import (
     KeitaroCampaignResponseSchema,
     KeitaroCreateCampaignRequestSchema,
@@ -9,6 +13,7 @@ from src.integrations.keitaro.schemas import (
     KeitaroStreamFilterSchema,
     KeitaroStreamOfferSchema,
 )
+from src.modules.campaigns.exceptions import OfferNotFoundError
 
 
 class CampaignService:
@@ -38,7 +43,7 @@ class CampaignService:
         if offer_id <= 0:
             raise ValueError("Offer ID must be positive.")
 
-        await self._keitaro_client.get_offer(offer_id=offer_id)
+        await self._ensure_offer_exists(offer_id=offer_id)
 
         keitaro_campaign_prefix: str = settings.keitaro_campaign_prefix
 
@@ -80,6 +85,15 @@ class CampaignService:
             raise
 
         return campaign_response_schema
+
+    async def _ensure_offer_exists(self, offer_id: int) -> None:
+        """Check the selected offer before creating a campaign."""
+        try:
+            await self._keitaro_client.get_offer(offer_id=offer_id)
+        except KeitaroHTTPError as error:
+            if error.status_code == 404:
+                raise OfferNotFoundError(offer_id=offer_id) from error
+            raise
 
     async def _create_geo_stream(
         self, campaign_id: int, geo_country: str

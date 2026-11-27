@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock
 
 import pytest
+from fastapi import FastAPI
 from pydantic import HttpUrl, SecretStr
 
 if TYPE_CHECKING:
@@ -88,3 +89,24 @@ def campaign_service(
         keitaro_client=keitaro_client_mock
     )
     return service
+
+
+@pytest.fixture
+def campaign_router_client(
+    http_app: FastAPI,
+    keitaro_dependencies_module: ModuleType,
+    keitaro_client_mock: AsyncMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> AsyncMock:
+    """Resolve the real campaign service with an isolated upstream client."""
+
+    async def override_client() -> object:
+        """Provide the test client without constructing a network client."""
+        return keitaro_client_mock
+
+    monkeypatch.setitem(
+        dic=http_app.dependency_overrides,
+        name=keitaro_dependencies_module.provide_keitaro_client,
+        value=override_client,
+    )
+    return keitaro_client_mock

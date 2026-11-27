@@ -6,10 +6,11 @@ from time import monotonic
 from fastapi import FastAPI
 
 from src.api.middlewares import RequestIDMiddleware, RequestLoggingMiddleware
+from src.api.v1.router import router as api_v1_router
 from src.core.logging import configure_logging
 from src.core.settings import settings
 from src.integrations.keitaro import KeitaroClient, create_keitaro_client
-from src.modules.probes import router
+from src.modules.probes import router as probes_router
 
 logger: Logger = getLogger(name=__name__)
 
@@ -61,7 +62,8 @@ def create_app() -> FastAPI:
     app.add_middleware(middleware_class=RequestLoggingMiddleware)
     app.add_middleware(middleware_class=RequestIDMiddleware)
 
-    app.include_router(router=router)
+    app.include_router(router=probes_router)
+    app.include_router(router=api_v1_router)
 
     return app
 

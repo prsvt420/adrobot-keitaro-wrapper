@@ -8,9 +8,73 @@ import pytest
 from httpx import ConnectError
 
 if TYPE_CHECKING:
-    from src.integrations.keitaro import KeitaroClientError
+    from src.integrations.keitaro import KeitaroClientError, KeitaroHTTPError
     from src.integrations.keitaro.schemas import KeitaroCampaignResponseSchema
     from src.modules.campaigns.service import CampaignService
+
+
+@pytest.mark.anyio
+async def test_campaign_service_reports_missing_offer_before_creation(
+    campaign_service: CampaignService,
+    campaign_service_module: ModuleType,
+    keitaro_client_mock: AsyncMock,
+) -> None:
+    """Identify a missing offer without creating upstream resources."""
+    upstream_error: KeitaroHTTPError = (
+        campaign_service_module.KeitaroHTTPError(status_code=404)
+    )
+    keitaro_client_mock.get_offer.side_effect = upstream_error
+
+    with pytest.raises(
+        expected_exception=campaign_service_module.OfferNotFoundError
+    ) as exception_info:
+        await campaign_service.create_campaign(
+            campaign_name="Campaign", geo_country="RU", offer_id=902
+        )
+
+    assert exception_info.value.offer_id == 902
+    assert str(exception_info.value) == "Offer 902 was not found."
+    assert exception_info.value.__cause__ is upstream_error
+    keitaro_client_mock.get_offer.assert_awaited_once_with(offer_id=902)
+    assert [
+        method_call[0] for method_call in keitaro_client_mock.method_calls
+    ] == ["get_offer"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    argnames=("failed_method_name", "status_code"),
+    argvalues=[
+        ("get_offer", 401),
+        ("get_offer", 500),
+        ("create_campaign", 404),
+    ],
+)
+async def test_campaign_service_preserves_other_upstream_http_errors(
+    campaign_service: CampaignService,
+    campaign_service_module: ModuleType,
+    keitaro_client_mock: AsyncMock,
+    failed_method_name: str,
+    status_code: int,
+) -> None:
+    """Keep upstream HTTP failures distinct from a missing offer."""
+    upstream_error: KeitaroHTTPError = (
+        campaign_service_module.KeitaroHTTPError(status_code=status_code)
+    )
+    failed_method: AsyncMock = getattr(keitaro_client_mock, failed_method_name)
+    failed_method.side_effect = upstream_error
+
+    with pytest.raises(
+        expected_exception=campaign_service_module.KeitaroHTTPError
+    ) as exception_info:
+        await campaign_service.create_campaign(
+            campaign_name="Campaign", geo_country="RU", offer_id=902
+        )
+
+    assert exception_info.value is upstream_error
+    failed_method.assert_awaited_once()
+    keitaro_client_mock.create_stream.assert_not_awaited()
+    keitaro_client_mock.delete_campaign.assert_not_awaited()
 
 
 @pytest.mark.anyio
