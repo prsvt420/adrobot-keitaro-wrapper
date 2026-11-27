@@ -12,8 +12,17 @@ from src.integrations.keitaro.schemas import (
     KeitaroCreateStreamRequestSchema,
     KeitaroStreamFilterSchema,
     KeitaroStreamOfferSchema,
+    KeitaroStreamResponseSchema,
 )
-from src.modules.campaigns.exceptions import OfferNotFoundError
+from src.modules.campaigns.exceptions import (
+    CampaignNotFoundError,
+    OfferNotFoundError,
+)
+from src.modules.campaigns.schemas import (
+    CampaignDetailsResponseSchema,
+    CampaignOfferResponseSchema,
+    CampaignStreamResponseSchema,
+)
 
 
 class CampaignService:
@@ -34,6 +43,51 @@ class CampaignService:
         """Return campaigns using the requested pagination."""
         return await self._keitaro_client.get_campaigns(
             offset=offset, limit=limit
+        )
+
+    async def get_campaign(
+        self, campaign_id: int
+    ) -> CampaignDetailsResponseSchema:
+        """Return a campaign with its streams and assigned offers."""
+        try:
+            campaign: KeitaroCampaignResponseSchema = (
+                await self._keitaro_client.get_campaign(
+                    campaign_id=campaign_id
+                )
+            )
+        except KeitaroHTTPError as error:
+            if error.status_code == 404:
+                raise CampaignNotFoundError(campaign_id=campaign_id) from error
+            raise
+
+        streams: list[KeitaroStreamResponseSchema] = (
+            await self._keitaro_client.get_campaign_streams(
+                campaign_id=campaign_id
+            )
+        )
+
+        return CampaignDetailsResponseSchema(
+            id=campaign.id,
+            name=campaign.name,
+            alias=campaign.alias,
+            streams=[
+                CampaignStreamResponseSchema(
+                    id=stream.id,
+                    name=stream.name,
+                    type=stream.type,
+                    state=stream.state,
+                    position=stream.position,
+                    offers=[
+                        CampaignOfferResponseSchema(
+                            offer_id=offer.offer_id,
+                            share=offer.share,
+                            state=offer.state,
+                        )
+                        for offer in stream.offers or []
+                    ],
+                )
+                for stream in streams
+            ],
         )
 
     async def create_campaign(
@@ -60,7 +114,7 @@ class CampaignService:
         if not campaign_name.startswith(keitaro_campaign_prefix):
             campaign_name = f"{keitaro_campaign_prefix}{campaign_name}"
 
-        campaign_response_schema: KeitaroCampaignResponseSchema = (
+        campaign: KeitaroCampaignResponseSchema = (
             await self._keitaro_client.create_campaign(
                 json=KeitaroCreateCampaignRequestSchema(
                     name=campaign_name,
@@ -73,7 +127,7 @@ class CampaignService:
             )
         )
 
-        campaign_id: int = campaign_response_schema.id
+        campaign_id: int = campaign.id
 
         try:
             await self._create_geo_stream(
@@ -94,7 +148,7 @@ class CampaignService:
                 )
             raise
 
-        return campaign_response_schema
+        return campaign
 
     async def _ensure_offer_exists(self, offer_id: int) -> None:
         """Check the selected offer before creating a campaign."""
