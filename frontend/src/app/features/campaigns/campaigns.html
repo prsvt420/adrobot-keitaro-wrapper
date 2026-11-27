@@ -1,0 +1,119 @@
+<div class="page-heading" data-enter>
+  <div>
+    <h1>Кампании</h1>
+    <p>Выберите кампанию, чтобы посмотреть потоки и распределение офферов.</p>
+  </div>
+  <a class="button primary" routerLink="/campaigns/new"> Создать кампанию <app-arrow-icon /> </a>
+</div>
+
+<section class="campaign-panel" aria-labelledby="campaign-list-title" [attr.aria-busy]="loading()">
+  <div class="panel-heading">
+    <h2 id="campaign-list-title" tabindex="-1">Список кампаний</h2>
+    <button
+      class="refresh-button"
+      type="button"
+      data-testid="refresh-campaigns"
+      (click)="loadCampaigns()"
+      [disabled]="loading()"
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+        <path d="M20 7v5h-5M4 17v-5h5" />
+        <path d="M6.2 7a7 7 0 0 1 11.9-1L20 9M4 15l1.9 3A7 7 0 0 0 17.8 17" />
+      </svg>
+      Обновить
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="list-state loading-state" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      Загружаем кампании…
+    </div>
+  } @else if (error()) {
+    <div class="list-state error-state" role="alert">
+      <h3>Не удалось загрузить кампании</h3>
+      <p>Проверьте подключение и попробуйте ещё раз.</p>
+      <button
+        class="button secondary"
+        type="button"
+        data-testid="retry-campaigns"
+        (click)="loadCampaigns()"
+      >
+        Повторить загрузку
+      </button>
+    </div>
+  } @else if (!campaigns().length) {
+    <div class="list-state empty-state" role="status">
+      <svg class="empty-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true" focusable="false">
+        <rect x="7" y="6" width="26" height="28" rx="3" />
+        <path d="M14 14h12M14 20h12M14 26h7" />
+      </svg>
+      <h3>{{ offset() ? 'На этой странице нет кампаний' : 'Кампаний пока нет' }}</h3>
+      <p>
+        {{
+          offset()
+            ? 'Вернитесь на предыдущую страницу.'
+            : 'Создайте кампанию — она появится в списке.'
+        }}
+      </p>
+    </div>
+  } @else {
+    <div class="column-headings" aria-hidden="true">
+      <span>Название кампании</span><span>Идентификатор</span><span></span>
+    </div>
+    <ul class="campaign-list" aria-label="Кампании">
+      @for (campaign of campaigns(); track campaign.id) {
+        <li>
+          <a class="campaign-row" [routerLink]="['/campaigns', campaign.id]">
+            <span class="campaign-name">
+              <strong>{{ campaign.name }}</strong>
+              <span class="campaign-id">№{{ campaign.id }}</span>
+            </span>
+            <span class="campaign-alias">
+              <span class="mobile-label">Идентификатор: </span>{{ campaign.alias || '—' }}
+            </span>
+            <app-arrow-icon />
+          </a>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (campaigns().length || offset()) {
+    <nav class="pagination" aria-label="Страницы кампаний">
+      <span class="page-range" role="status">
+        @if (loading()) {
+          Загружаем страницу…
+        } @else if (error()) {
+          Список недоступен
+        } @else if (campaigns().length) {
+          Показаны {{ offset() + 1 }}–{{ offset() + campaigns().length }}
+        } @else {
+          Страница пуста
+        }
+      </span>
+      <div class="pagination-actions">
+        <button
+          class="button secondary"
+          type="button"
+          data-testid="previous-page"
+          (click)="loadCampaigns(offset() - pageSize)"
+          [disabled]="loading() || offset() === 0"
+          aria-label="Предыдущая страница"
+        >
+          Назад
+        </button>
+        <button
+          class="button secondary"
+          type="button"
+          data-testid="next-page"
+          (click)="loadCampaigns(offset() + pageSize)"
+          [disabled]="loading() || error() || !hasNext()"
+          aria-label="Следующая страница"
+        >
+          Далее
+        </button>
+      </div>
+    </nav>
+  }
+</section>

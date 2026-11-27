@@ -14,5 +14,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/campaigns/create-campaign').then((module) => module.CreateCampaign),
   },
+  {
+    path: 'campaigns/:id',
+    title: 'Просмотр кампании',
+    loadComponent: () =>
+      import('./features/campaigns/campaign-details').then((module) => module.CampaignDetailsPage),
+  },
   { path: '**', redirectTo: 'campaigns/new' },
 ];

@@ -19,6 +19,7 @@ describe('Application navigation', () => {
     fixture.detectChanges();
 
     await router.navigateByUrl('/campaigns');
+    http.expectOne('/api/v1/campaigns?offset=0&limit=21').flush([]);
     fixture.detectChanges();
     expect(page.querySelector('.topbar > span')?.textContent).toBe('Кампании');
 
@@ -28,6 +29,7 @@ describe('Application navigation', () => {
     expect(page.querySelector('.topbar > span')?.textContent).toBe('Создание кампании');
 
     await router.navigateByUrl('/campaigns');
+    http.expectOne('/api/v1/campaigns?offset=0&limit=21').flush([]);
     fixture.detectChanges();
     expect(page.querySelector('.topbar > span')?.textContent).toBe('Кампании');
     http.verify();
@@ -75,6 +77,7 @@ describe('Mobile navigation', () => {
     page = fixture.nativeElement;
     fixture.detectChanges();
     await router.navigateByUrl('/campaigns');
+    http.expectOne('/api/v1/campaigns?offset=0&limit=21').flush([]);
     fixture.detectChanges();
   });
 

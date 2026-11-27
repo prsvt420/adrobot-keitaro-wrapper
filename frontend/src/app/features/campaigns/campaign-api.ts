@@ -18,12 +18,41 @@ export interface Campaign {
   alias: string | null;
 }
 
+export interface CampaignOffer {
+  offer_id: number;
+  share: number;
+  state: string | null;
+}
+
+export interface CampaignStream {
+  id: number;
+  name: string;
+  type: string | null;
+  state: string | null;
+  position: number | null;
+  offers: CampaignOffer[];
+}
+
+export interface CampaignDetails extends Campaign {
+  streams: CampaignStream[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class CampaignApi {
   private readonly http = inject(HttpClient);
 
   getOffers() {
     return this.http.get<Offer[]>('/api/v1/offers');
+  }
+
+  getCampaigns(offset = 0, limit = 21) {
+    return this.http.get<Campaign[]>('/api/v1/campaigns', {
+      params: { offset, limit },
+    });
+  }
+
+  getCampaign(id: number) {
+    return this.http.get<CampaignDetails>(`/api/v1/campaigns/${id}`);
   }
 
   createCampaign(request: CreateCampaignRequest) {

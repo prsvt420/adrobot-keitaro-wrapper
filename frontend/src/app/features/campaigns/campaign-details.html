@@ -1,0 +1,125 @@
+<section class="campaign-details" aria-labelledby="campaign-title">
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a routerLink="/campaigns">Кампании</a>
+    <span aria-hidden="true">/</span>
+    @if (campaignId(); as id) {
+      <a [routerLink]="['/campaigns', id]" aria-current="page">№{{ id }}</a>
+    } @else {
+      <span aria-current="page">Просмотр</span>
+    }
+  </nav>
+
+  @let result = state();
+  @if (result.status === 'ready') {
+    <header class="page-heading">
+      <p class="eyebrow">Просмотр кампании</p>
+      <h1 id="campaign-title">{{ result.campaign.name }}</h1>
+      <dl class="campaign-meta">
+        <div>
+          <dt>ID кампании</dt>
+          <dd>{{ result.campaign.id }}</dd>
+        </div>
+        <div>
+          <dt>Алиас</dt>
+          <dd>{{ result.campaign.alias || 'Не задан' }}</dd>
+        </div>
+      </dl>
+    </header>
+
+    <section class="streams" aria-labelledby="streams-title">
+      <div class="section-heading">
+        <h2 id="streams-title">Потоки</h2>
+        <span>Всего: {{ result.campaign.streams.length }}</span>
+      </div>
+      @for (stream of result.campaign.streams; track stream.id; let index = $index) {
+        <article class="stream-card" [attr.aria-labelledby]="'stream-' + stream.id">
+          <header class="stream-heading">
+            <span class="stream-number" aria-hidden="true">{{ index + 1 }}</span>
+            <div class="stream-title">
+              <p class="stream-id">Поток #{{ stream.id }}</p>
+              <h3 [id]="'stream-' + stream.id">{{ stream.name }}</h3>
+            </div>
+            <span class="state-badge" [class.active]="stream.state === 'active'">
+              {{ stateLabel(stream.state) }}
+            </span>
+          </header>
+          <dl class="stream-meta">
+            <div>
+              <dt>Тип</dt>
+              <dd>{{ streamType(stream.type) }}</dd>
+            </div>
+            <div>
+              <dt>Позиция</dt>
+              <dd>{{ stream.position ?? 'Не указана' }}</dd>
+            </div>
+          </dl>
+          <div class="stream-offers">
+            <p class="offers-title">Назначенные офферы</p>
+            <ul class="assigned-offers">
+              @for (offer of stream.offers; track $index) {
+                <li class="assigned-offer">
+                  <div class="offer-info">
+                    <h4>Оффер #{{ offer.offer_id }}</h4>
+                    <p>{{ stateLabel(offer.state) }}</p>
+                  </div>
+                  <div class="offer-share">
+                    <span>Доля</span>
+                    <strong>{{ offer.share }}%</strong>
+                  </div>
+                </li>
+              } @empty {
+                <li class="empty-offers">В этом потоке нет назначенных офферов.</li>
+              }
+            </ul>
+          </div>
+        </article>
+      } @empty {
+        <p class="empty-streams">У кампании пока нет потоков.</p>
+      }
+    </section>
+    <a class="button secondary back-link" routerLink="/campaigns">
+      К списку кампаний <app-arrow-icon />
+    </a>
+  } @else {
+    <header class="page-heading">
+      <h1 id="campaign-title">
+        Кампания
+        @if (campaignId(); as id) {
+          №{{ id }}
+        }
+      </h1>
+    </header>
+    @if (result.status === 'loading') {
+      <div class="loading-state" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        Загружаем кампанию…
+      </div>
+    } @else {
+      <div class="error-state" role="alert">
+        @if (result.status === 'missing') {
+          <h2>Кампания не найдена</h2>
+          <p>Проверьте ссылку или выберите другую кампанию из списка.</p>
+        } @else if (result.status === 'invalid') {
+          <h2>Некорректный ID кампании</h2>
+          <p>Выберите кампанию из списка, чтобы открыть её потоки и офферы.</p>
+        } @else {
+          <h2>Не удалось загрузить кампанию</h2>
+          <p>Проверьте подключение и попробуйте ещё раз.</p>
+        }
+        <div class="state-actions">
+          @if (result.status === 'error') {
+            <button
+              class="button primary"
+              type="button"
+              data-testid="retry-campaign"
+              (click)="retry()"
+            >
+              Повторить загрузку <app-arrow-icon />
+            </button>
+          }
+          <a class="button secondary" routerLink="/campaigns">К списку кампаний</a>
+        </div>
+      </div>
+    }
+  }
+</section>
