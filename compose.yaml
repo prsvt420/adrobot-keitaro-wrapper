@@ -1,6 +1,16 @@
 name: adrobot-keitaro-wrapper
 
 services:
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "80:8080"
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
   app:
     image: adrobot-keitaro-wrapper:0.1.0
     build:
@@ -8,8 +18,6 @@ services:
       dockerfile: Dockerfile
     env_file:
       - ".env"
-    ports:
-      - "127.0.0.1:8000:8000"
     healthcheck:
       test:
         - CMD

@@ -1,0 +1,124 @@
+<a class="skip-link" href="#main">К содержимому</a>
+<ng-template #brandLink>
+  <a class="brand" routerLink="/" (click)="closeMenu()" aria-label="Adrobot — главная">
+    <img src="logo.svg" alt="Adrobot" width="160" height="40" />
+  </a>
+</ng-template>
+<ng-template #navigation>
+  <nav aria-label="Основная навигация">
+    <ul class="nav-tree">
+      <li class="nav-group">
+        <a
+          class="nav-item"
+          routerLink="/campaigns"
+          (click)="closeMenu()"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+        >
+          <svg
+            class="nav-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M7 8h10M7 12h10M7 16h6" />
+          </svg>
+          <span>Кампании</span>
+        </a>
+        <ul class="nav-children">
+          <li>
+            <a
+              class="nav-item nav-child"
+              routerLink="/campaigns/new"
+              (click)="closeMenu()"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+            >
+              <svg
+                class="nav-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v8M8 12h8" />
+              </svg>
+              <span>Создание кампании</span>
+            </a>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+</ng-template>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Боковая панель">
+    <ng-container [ngTemplateOutlet]="brandLink" />
+    <div class="workspace-label">Рабочее пространство</div>
+    <ng-container [ngTemplateOutlet]="navigation" />
+  </aside>
+  <div class="main-shell">
+    <header class="mobile-header">
+      <ng-container [ngTemplateOutlet]="brandLink" />
+      <button
+        #menuToggle
+        class="menu-toggle"
+        type="button"
+        aria-label="Открыть меню"
+        aria-controls="mobile-menu"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="openMenu()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </header>
+    <header class="topbar">
+      <span>{{ pageTitle() }}</span><a href="/docs" target="_blank" rel="noopener"
+        >Документация API <app-arrow-icon
+      /></a>
+    </header>
+    <main id="main" tabindex="-1"><router-outlet /></main>
+  </div>
+</div>
+
+<dialog
+  #mobileMenu
+  id="mobile-menu"
+  class="mobile-menu"
+  aria-label="Меню навигации"
+  (cancel)="closeMenu($event)"
+  (close)="onMenuClosed()"
+>
+  <button
+    class="menu-backdrop"
+    type="button"
+    tabindex="-1"
+    aria-label="Закрыть меню"
+    (click)="closeMenu()"
+  ></button>
+  <div class="menu-drawer">
+    <header class="mobile-menu-header">
+      <ng-container [ngTemplateOutlet]="brandLink" />
+      <button
+        class="menu-close"
+        type="button"
+        aria-label="Закрыть меню"
+        autofocus
+        (click)="closeMenu()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+          <path d="m6 6 12 12M6 18 18 6" />
+        </svg>
+      </button>
+    </header>
+    <div class="workspace-label">Рабочее пространство</div>
+    <ng-container [ngTemplateOutlet]="navigation" />
+  </div>
+</dialog>

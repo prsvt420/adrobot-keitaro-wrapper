@@ -1,0 +1,231 @@
+<div class="page-heading" data-enter>
+  <nav class="breadcrumbs" aria-label="Хлебные крошки">
+    <a routerLink="/campaigns">Кампании</a>
+    <span aria-hidden="true">/</span>
+    <a routerLink="/campaigns/new" aria-current="page">Создание</a>
+  </nav>
+  <h1>Новая кампания</h1>
+  <p>Выберите страну и оффер. Два потока настроятся автоматически.</p>
+</div>
+
+@if (created(); as campaign) {
+  <section class="success-panel" aria-labelledby="success-title" role="status">
+    <span class="success-icon" aria-hidden="true">✓</span>
+    <div class="eyebrow">Кампания №{{ campaign.id }}</div>
+    <h2 id="success-title">Кампания создана</h2>
+    <p>Оба потока настроены. Кампания доступна в Keitaro.</p>
+    <dl class="result">
+      <div>
+        <dt>Название</dt>
+        <dd>{{ campaign.name }}</dd>
+      </div>
+      @if (campaign.alias) {
+        <div>
+          <dt>Идентификатор</dt>
+          <dd>{{ campaign.alias }}</dd>
+        </div>
+      }
+    </dl>
+    <div class="result-actions">
+      <button class="button primary" type="button" (click)="reset()">
+        Создать ещё кампанию <app-arrow-icon />
+      </button>
+      <button class="button secondary" type="button" (click)="copyName()">
+        {{ copied() ? 'Название скопировано' : 'Скопировать название' }}
+      </button>
+    </div>
+  </section>
+} @else {
+  <div class="workspace">
+    <form
+      class="form-panel"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+      aria-label="Создание кампании"
+      [attr.aria-busy]="submitting()"
+    >
+      <div class="panel-heading">
+        <h2>Параметры кампании</h2>
+        <span class="required-note">Все поля обязательны</span>
+      </div>
+      <fieldset [disabled]="submitting()">
+        <div class="input-row">
+          <div class="field">
+            <label for="campaign-name">Название кампании</label>
+            <input
+              id="campaign-name"
+              formControlName="campaign_name"
+              placeholder="Например, Summer offers"
+              autocomplete="off"
+              [attr.aria-invalid]="!!fieldError('campaign_name')"
+              [attr.aria-describedby]="fieldError('campaign_name') ? 'name-error' : 'name-help'"
+            />
+            @if (fieldError('campaign_name')) {
+              <p class="field-error" id="name-error">{{ fieldError('campaign_name') }}</p>
+            } @else {
+              <p class="hint" id="name-help">
+                Префикс для тестовых кампаний добавится автоматически.
+              </p>
+            }
+          </div>
+          <div class="field">
+            <label for="geo-country">Страна редиректа</label>
+            <input
+              id="geo-country"
+              class="country-input"
+              formControlName="geo_country"
+              placeholder="RU"
+              autocomplete="off"
+              maxlength="6"
+              list="countries"
+              [attr.aria-invalid]="!!fieldError('geo_country')"
+              [attr.aria-describedby]="fieldError('geo_country') ? 'country-error' : 'country-help'"
+            />
+            <datalist id="countries">
+              <option value="RU">Россия</option>
+              <option value="KZ">Казахстан</option>
+              <option value="US">США</option>
+              <option value="DE">Германия</option>
+              <option value="GB">Великобритания</option>
+              <option value="FR">Франция</option>
+              <option value="BR">Бразилия</option>
+              <option value="IN">Индия</option>
+            </datalist>
+            @if (fieldError('geo_country')) {
+              <p class="field-error" id="country-error">{{ fieldError('geo_country') }}</p>
+            } @else {
+              <p class="hint" id="country-help">Две латинские буквы.</p>
+            }
+          </div>
+        </div>
+        <div class="field offer-field">
+          <div class="label-row">
+            <label for="offer-search">Оффер</label
+            ><button
+              class="text-button"
+              type="button"
+              (click)="loadOffers()"
+              [disabled]="loadingOffers()"
+            >
+              Обновить список
+            </button>
+          </div>
+          @if (loadingOffers()) {
+            <div class="list-state" role="status">
+              <span class="spinner" aria-hidden="true"></span> Загружаем офферы…
+            </div>
+          } @else if (offersError()) {
+            <div class="list-state error-state" role="alert">
+              Не удалось загрузить офферы.<br />Обновите список, чтобы попробовать снова.
+            </div>
+          } @else if (!offers().length) {
+            <div class="list-state">В Keitaro пока нет доступных офферов.</div>
+          } @else {
+            <div class="offer-picker">
+              <div class="search-wrap">
+                <span aria-hidden="true">⌕</span
+                ><input
+                  id="offer-search"
+                  type="search"
+                  [value]="query()"
+                  (input)="updateQuery($event)"
+                  (keydown.enter)="$event.preventDefault()"
+                  placeholder="Название или ID оффера"
+                  autocomplete="off"
+                  aria-label="Поиск оффера"
+                />
+              </div>
+              <div
+                class="offer-list"
+                role="group"
+                aria-label="Доступные офферы"
+                [attr.aria-invalid]="!!fieldError('offer_id')"
+                [attr.aria-describedby]="fieldError('offer_id') ? 'offer-error' : null"
+                tabindex="-1"
+              >
+                @for (offer of filteredOffers(); track offer.id) {
+                  <label
+                    class="offer-row"
+                    [class.selected]="form.controls.offer_id.value === offer.id"
+                  >
+                    <input
+                      class="radio-input"
+                      type="radio"
+                      name="offer_id"
+                      formControlName="offer_id"
+                      [value]="offer.id"
+                    />
+                    <span class="offer-name">{{ offer.name }}</span><span class="offer-id"
+                      >#{{ offer.id }}</span
+                    >
+                  </label>
+                } @empty {
+                  <p class="no-results">Офферы не найдены. Измените запрос.</p>
+                }
+              </div>
+              <div class="picker-footer">
+                Найдено: {{ filteredOffers().length }}
+                <span>{{
+                  selectedOffer() ? 'Выбран #' + selectedOffer()!.id : 'Выберите один оффер'
+                }}</span>
+              </div>
+            </div>
+          }
+          @if (fieldError('offer_id')) {
+            <p class="field-error" id="offer-error">{{ fieldError('offer_id') }}</p>
+          }
+        </div>
+      </fieldset>
+      <div class="form-actions">
+        <span class="action-note">Оффер получит 100% оставшегося трафика</span>
+        <button
+          class="button primary"
+          type="submit"
+          [disabled]="submitting() || loadingOffers() || offersError() || !offers().length"
+        >
+          @if (submitting()) {
+            <span class="spinner" aria-hidden="true"></span> Создаём кампанию…
+          } @else {
+            Создать кампанию <app-arrow-icon />
+          }
+        </button>
+      </div>
+    </form>
+    <aside class="flow-panel" aria-labelledby="flow-title">
+      <div class="panel-heading">
+        <h2 id="flow-title">Маршрут трафика</h2>
+        <span class="small-badge">2 потока</span>
+      </div>
+      <p class="flow-intro">Так будут распределяться посетители вашей кампании.</p>
+      <div class="entry-node">
+        <span class="node-dot"></span> Входящий трафик
+        <span class="traffic-arrow" aria-hidden="true">↓</span>
+      </div>
+      <div class="flow-step">
+        <div class="step-number">01</div>
+        <div>
+          <span class="step-type">Фильтр по стране</span>
+          <h3>{{ country() || 'Страна не выбрана' }}</h3>
+          <p>Перенаправление на <strong>Google</strong> <app-arrow-icon /></p>
+        </div>
+      </div>
+      <div class="flow-connector"><span>Остальные посетители</span></div>
+      <div class="flow-step">
+        <div class="step-number">02</div>
+        <div>
+          <span class="step-type">Поток по умолчанию</span>
+          <h3>{{ selectedOffer()?.name || 'Оффер не выбран' }}</h3>
+          <p>Доля оффера <strong>100%</strong></p>
+        </div>
+      </div>
+      <div class="flow-footnote">
+        <span aria-hidden="true">↳</span>
+        <p>Потоки проверяются по порядку. Посетитель попадёт в первый подходящий.</p>
+      </div>
+    </aside>
+  </div>
+}
+@if (error()) {
+  <div class="submit-error" role="alert">{{ error() }}</div>
+}
