@@ -51,6 +51,7 @@ their stream offers. [Keitaro](https://docs.keitaro.io/) stores campaigns, strea
 - [Flake8](https://flake8.pycqa.org/en/latest/)
 - [pre-commit](https://pre-commit.com/)
 - [uv](https://docs.astral.sh/uv/)
+- [git-cliff](https://git-cliff.org/docs/)
 - [Docker](https://docs.docker.com/)
 - [Docker Compose](https://docs.docker.com/compose/)
 - [Nginx](https://nginx.org/en/docs/)
@@ -557,7 +558,22 @@ The project follows the [Conventional Commits](https://www.conventionalcommits.o
 
 ## Changelog
 
-The changelog will be added in the final project commit.
+All notable changes to the project are documented in the [Changelog](https://github.com/prsvt420/adrobot-keitaro-wrapper/blob/main/CHANGELOG.md).
+
+Generate the changelog from the committed [Git](https://git-scm.com/doc) history
+with [git-cliff](https://git-cliff.org/docs/):
+
+```bash
+uv run git-cliff --config pyproject.toml
+```
+
+The configuration in `pyproject.toml` writes the result to `CHANGELOG.md`,
+uses [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/),
+filters out non-conventional messages, and lists commits oldest first
+within each group.
+
+Without release tags, entries appear under Unreleased. Generating the file
+does not create [Git](https://git-scm.com/doc) tags or change the project version.
 
 ## License
 
