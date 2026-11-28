@@ -12,6 +12,7 @@ from unittest.mock import MagicMock
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 if TYPE_CHECKING:
     from src.core.settings import Settings
@@ -25,7 +26,7 @@ def _isolate_settings_environment(
     monkeypatch.chdir(tmp_path)
     for name in tuple(os.environ):
         normalized_name = name.upper()
-        if normalized_name.startswith(("APP_", "KEITARO_")) or (
+        if normalized_name.startswith(("APP_", "KEITARO_", "DATABASE_")) or (
             normalized_name == "LOG_LEVEL"
         ):
             monkeypatch.delenv(name)
@@ -71,6 +72,41 @@ def main_module(
             target=config, name="dictConfig", value=MagicMock()
         )
         return import_module(name="src.main")
+
+
+@pytest.fixture
+def database_engine_factory_mock(
+    main_module: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> MagicMock:
+    """Replace lifespan engine construction without opening a connection."""
+    engine_mock: MagicMock = MagicMock(spec=AsyncEngine)
+    factory_mock: MagicMock = MagicMock(
+        spec=main_module.create_database_engine,
+        return_value=engine_mock,
+    )
+    monkeypatch.setattr(
+        target=main_module,
+        name="create_database_engine",
+        value=factory_mock,
+    )
+    return factory_mock
+
+
+@pytest.fixture
+def database_session_factory_mock(
+    main_module: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> MagicMock:
+    """Keep the lifespan session factory independent from a real database."""
+    factory_mock: MagicMock = MagicMock(
+        spec=main_module.create_database_session_factory,
+        return_value=MagicMock(spec=async_sessionmaker),
+    )
+    monkeypatch.setattr(
+        target=main_module,
+        name="create_database_session_factory",
+        value=factory_mock,
+    )
+    return factory_mock
 
 
 @pytest.fixture

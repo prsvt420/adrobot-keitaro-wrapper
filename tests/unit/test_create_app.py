@@ -16,7 +16,10 @@ API_KEY: str = "app-factory-tests-only"
 
 @pytest.fixture(autouse=True)
 def configure_logging_mock(
-    main_module: ModuleType, monkeypatch: pytest.MonkeyPatch
+    main_module: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    database_engine_factory_mock: MagicMock,
+    database_session_factory_mock: MagicMock,
 ) -> MagicMock:
     """Keep factory calls from replacing pytest logging handlers."""
     logging_mock: MagicMock = MagicMock()
@@ -114,6 +117,8 @@ def test_main_exposes_app(main_module: ModuleType) -> None:
 async def test_app_runs_lifespan(
     main_module: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
+    database_engine_factory_mock: MagicMock,
+    database_session_factory_mock: MagicMock,
     use_global_app: bool,
 ) -> None:
     """Keep startup and shutdown hooks working with included routers."""
@@ -136,6 +141,12 @@ async def test_app_runs_lifespan(
     async with app.router.lifespan_context(app):
         client_factory_mock.assert_awaited_once_with()
         assert app.state.keitaro_client is client_mock
+        assert app.state.database_engine is (
+            database_engine_factory_mock.return_value
+        )
+        assert app.state.database_session_factory is (
+            database_session_factory_mock.return_value
+        )
         client_mock.aclose.assert_not_awaited()
         logger_mock.info.assert_called_once()
         assert logger_mock.info.call_args.kwargs["extra"]["event"] == (
@@ -143,6 +154,8 @@ async def test_app_runs_lifespan(
         )
 
     client_mock.aclose.assert_awaited_once_with()
+    engine_mock: MagicMock = database_engine_factory_mock.return_value
+    engine_mock.dispose.assert_awaited_once_with()
     assert [
         log_call.kwargs["extra"]["event"]
         for log_call in logger_mock.info.call_args_list

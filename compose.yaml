@@ -20,6 +20,11 @@ services:
       dockerfile: Dockerfile
     env_file:
       - ".env"
+    environment:
+      DATABASE_HOST: database
+    depends_on:
+      database:
+        condition: service_healthy
     healthcheck:
       test:
         - CMD
@@ -35,3 +40,23 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+
+  database:
+    image: postgres:18-trixie
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-adrobot}
+      POSTGRES_USER: ${DATABASE_USER:-adrobot}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-adrobot}
+    volumes:
+      - database_data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  database_data:

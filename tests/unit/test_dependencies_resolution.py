@@ -33,6 +33,8 @@ async def test_dependencies_reuse_client_owned_by_lifespan(
     http_app: FastAPI,
     http_client: AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
+    database_engine_factory_mock: MagicMock,
+    database_session_factory_mock: MagicMock,
 ) -> None:
     """Reuse the application client across requests and close on shutdown."""
     client_mock: AsyncMock = AsyncMock(
@@ -72,6 +74,8 @@ async def test_dependencies_reuse_client_owned_by_lifespan(
         assert client_mock.mock_calls == []
 
     client_mock.aclose.assert_awaited_once_with()
+    engine_mock: MagicMock = database_engine_factory_mock.return_value
+    engine_mock.dispose.assert_awaited_once_with()
 
 
 @pytest.mark.anyio

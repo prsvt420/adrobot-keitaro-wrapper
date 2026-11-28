@@ -4,11 +4,18 @@ from logging import Logger, getLogger
 from time import monotonic
 
 from fastapi import FastAPI
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+)
 
 from src.api.middlewares import RequestIDMiddleware, RequestLoggingMiddleware
 from src.api.v1.router import router as api_v1_router
 from src.core.logging import configure_logging
 from src.core.settings import settings
+from src.database.engine import create_database_engine
+from src.database.session import create_database_session_factory
 from src.integrations.keitaro import KeitaroClient, create_keitaro_client
 from src.modules.probes import router as probes_router
 
@@ -19,32 +26,41 @@ logger: Logger = getLogger(name=__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Manage app lifespan."""
     started_at: float | int = monotonic()
-    keitaro_client: KeitaroClient = await create_keitaro_client()
 
-    app.state.keitaro_client = keitaro_client
-
-    logger.info(
-        msg="App started.",
-        extra={
-            "event": "app_started",
-            "debug": app.debug,
-            "title": app.title,
-            "version": app.version,
-        },
-    )
-
+    database_engine: AsyncEngine = create_database_engine()
     try:
-        yield
-    finally:
-        await keitaro_client.aclose()
-
-        logger.info(
-            msg="App stopped.",
-            extra={
-                "event": "app_stopped",
-                "uptime_seconds": round(monotonic() - started_at, 3),
-            },
+        database_session_factory: async_sessionmaker[AsyncSession] = (
+            create_database_session_factory(engine=database_engine)
         )
+        keitaro_client: KeitaroClient = await create_keitaro_client()
+        try:
+            app.state.database_engine = database_engine
+            app.state.database_session_factory = database_session_factory
+            app.state.keitaro_client = keitaro_client
+
+            logger.info(
+                msg="App started.",
+                extra={
+                    "event": "app_started",
+                    "debug": app.debug,
+                    "title": app.title,
+                    "version": app.version,
+                },
+            )
+            yield
+        finally:
+            try:
+                await keitaro_client.aclose()
+            finally:
+                logger.info(
+                    msg="App stopped.",
+                    extra={
+                        "event": "app_stopped",
+                        "uptime_seconds": round(monotonic() - started_at, 3),
+                    },
+                )
+    finally:
+        await database_engine.dispose()
 
 
 def create_app() -> FastAPI:

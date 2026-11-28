@@ -2,6 +2,7 @@ from typing import ClassVar, Literal
 
 from pydantic import Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
 
 
 class Settings(BaseSettings):
@@ -14,6 +15,11 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = (
         Field(default="INFO")
     )
+    database_host: str = "localhost"
+    database_port: int = 5432
+    database_name: str = "adrobot"
+    database_user: str = "adrobot"
+    database_password: SecretStr = SecretStr("adrobot")
     keitaro_api_base_url: HttpUrl = HttpUrl(
         url="https://keitaro-for-tests.etolegko.com/admin_api/v1"
     )
@@ -30,6 +36,18 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
     )
+
+    @property
+    def database_url(self) -> URL:
+        """Build the database connection URL."""
+        return URL.create(
+            drivername="postgresql+asyncpg",
+            username=self.database_user,
+            password=self.database_password.get_secret_value(),
+            host=self.database_host,
+            port=self.database_port,
+            database=self.database_name,
+        )
 
 
 settings: Settings = Settings()
