@@ -53,6 +53,27 @@ jobs:
 
     env:
       UV_LOCKED: "true"
+      DATABASE_HOST: 127.0.0.1
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: adrobot
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      KEITARO_API_KEY: ci-tests-only
+
+    services:
+      postgres:
+        image: postgres:18-trixie
+        env:
+          POSTGRES_DB: adrobot
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d adrobot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout
@@ -71,6 +92,12 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --locked
+
+      - name: Apply database migrations
+        run: uv run alembic upgrade head
+
+      - name: Check for missing migrations
+        run: uv run alembic check
 
       - name: Run checks and tests
         run: uv run pre-commit run --all-files
