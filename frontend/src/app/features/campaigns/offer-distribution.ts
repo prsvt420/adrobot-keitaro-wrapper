@@ -1,4 +1,4 @@
-import { CampaignOffer } from './campaign-api';
+import { CampaignOffer, StreamOfferState } from './campaign-api';
 
 export interface OfferDraft extends CampaignOffer {
   pinned: boolean;
@@ -51,7 +51,29 @@ export function rebalanceOffers(rows: readonly OfferDraft[]): OfferDraft[] {
 export function mergeOfferDrafts(
   rows: readonly OfferDraft[],
   offers: readonly CampaignOffer[],
+  offerStates?: readonly StreamOfferState[],
 ): OfferDraft[] {
+  if (offerStates !== undefined) {
+    const states = new Map(offerStates.map((state) => [state.offer_id, state]));
+    const assignedIds = new Set(offers.map((offer) => offer.offer_id));
+    const merged: OfferDraft[] = offers.map((offer) => ({
+      ...offer,
+      pinned: states.get(offer.offer_id)?.pinned ?? false,
+      removed: false,
+    }));
+    for (const state of offerStates) {
+      if (!assignedIds.has(state.offer_id)) {
+        merged.push({
+          offer_id: state.offer_id,
+          share: 0,
+          state: null,
+          pinned: false,
+          removed: true,
+        });
+      }
+    }
+    return sortOfferDrafts(merged);
+  }
   const serverOffers = new Map(offers.map((offer) => [offer.offer_id, offer]));
   const knownIds = new Set(rows.map((row) => row.offer_id));
   const merged = rows.map((row): OfferDraft => {

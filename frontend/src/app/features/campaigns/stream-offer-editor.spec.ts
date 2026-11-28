@@ -90,6 +90,87 @@ describe('Stream offer editor', () => {
     click('add-offer');
   }
 
+  it('restores saved pins and removed history in a newly created editor', () => {
+    openEditor();
+    row(1).querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    fixture.detectChanges();
+    remove(2);
+    click('save-offers');
+    const request = http.expectOne(updateUrl);
+    const saved: CampaignStream = {
+      ...stream(),
+      offers: [{ offer_id: 1, share: 50, state: 'active' }],
+      offer_states: [
+        { offer_id: 1, pinned: true, removed: false },
+        { offer_id: 2, pinned: false, removed: true },
+      ],
+    };
+    expect(request.request.body).toEqual({
+      offers: [{ offer_id: 1, share: 50 }],
+      offer_states: saved.offer_states,
+    });
+    request.flush(saved);
+    fixture.detectChanges();
+    expect(button('save-offers').disabled).toBe(true);
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(StreamOfferEditor);
+    page = fixture.nativeElement;
+    fixture.componentRef.setInput('campaignId', 401);
+    fixture.componentRef.setInput('stream', saved);
+    fixture.detectChanges();
+    expect(row(2).classList.contains('removed')).toBe(true);
+    expect(row(2).querySelector('strong')?.textContent).toBe('0%');
+    openEditor();
+    expect(row(1).querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
+    add(3);
+    expect(row(1).querySelector('strong')?.textContent).toBe('50%');
+    expect(row(3).querySelector('strong')?.textContent).toBe('50%');
+  });
+
+  it('saves a pin change even when offer assignments do not change', () => {
+    openEditor();
+    row(1).querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    fixture.detectChanges();
+    expect(button('save-offers').disabled).toBe(false);
+    click('save-offers');
+    const request = http.expectOne(updateUrl);
+    expect(request.request.body.offers).toEqual([
+      { offer_id: 1, share: 50 },
+      { offer_id: 2, share: 50 },
+    ]);
+    expect(request.request.body.offer_states[0]).toEqual({
+      offer_id: 1,
+      pinned: true,
+      removed: false,
+    });
+    request.flush({ ...stream(), offer_states: request.request.body.offer_states });
+    fixture.detectChanges();
+    expect(button('save-offers').disabled).toBe(true);
+  });
+
+  it('keeps the draft and explains possible upstream changes after a storage failure', () => {
+    const changed = vi.fn();
+    fixture.componentInstance.changed.subscribe(changed);
+    openEditor();
+    remove(2);
+    click('save-offers');
+    http
+      .expectOne(updateUrl)
+      .flush(
+        { detail: 'Campaign state storage is unavailable.' },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+    fixture.detectChanges();
+    expect(row(2).classList.contains('removed')).toBe(true);
+    expect(page.querySelector('.editor-error')?.textContent).toContain(
+      'Данные Keitaro могли измениться',
+    );
+    expect(page.querySelector('.editor-success')).toBeNull();
+    expect(changed).not.toHaveBeenCalled();
+    expect(button('save-offers').disabled).toBe(false);
+  });
+
   it('keeps viewing read-only without catalog requests and excludes redirect streams from editing', () => {
     expect(page.querySelectorAll('.assigned-offer')).toHaveLength(2);
     expect(page.querySelector('.catalog-picker')).toBeNull();
@@ -127,6 +208,7 @@ describe('Stream offer editor', () => {
         { offer_id: 1, share: 33 },
         { offer_id: 2, share: 33 },
       ],
+      offer_states: [3, 1, 2].map((offer_id) => ({ offer_id, pinned: false, removed: false })),
     });
     expect(changed).not.toHaveBeenCalled();
     expect(page.querySelector('.editor-success')).toBeNull();
@@ -232,7 +314,7 @@ describe('Stream offer editor', () => {
     expect(secondPage.querySelector('.picker-footer')?.textContent).toContain('Выбран #3');
   });
 
-  it('keeps pins local and restores confirmed shares when edits are cancelled', () => {
+  it('marks pins as unsaved and restores confirmed shares and flags on cancel', () => {
     fixture.componentRef.setInput('stream', {
       ...stream(),
       offers: stream().offers.map((offer) => ({ ...offer, share: 25 })),
@@ -241,7 +323,7 @@ describe('Stream offer editor', () => {
     openEditor();
     row(1).querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
     fixture.detectChanges();
-    expect(button('save-offers').disabled).toBe(true);
+    expect(button('save-offers').disabled).toBe(false);
     remove(2);
     expect(row(1).querySelector('strong')?.textContent).toBe('25%');
     add(3);
@@ -252,7 +334,7 @@ describe('Stream offer editor', () => {
     expect(row(1).querySelector('strong')?.textContent).toBe('25%');
     expect(row(2).querySelector('strong')?.textContent).toBe('25%');
     click('edit-offers');
-    expect(row(1).querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
+    expect(row(1).querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(false);
     http.expectNone((request) => request.method === 'PUT');
   });
 
@@ -263,7 +345,13 @@ describe('Stream offer editor', () => {
     expect(row(1).querySelector('strong')?.textContent).toBe('0%');
     click('save-offers');
     const request = http.expectOne(updateUrl);
-    expect(request.request.body).toEqual({ offers: [{ offer_id: 2, share: 100 }] });
+    expect(request.request.body).toEqual({
+      offers: [{ offer_id: 2, share: 100 }],
+      offer_states: [
+        { offer_id: 2, pinned: false, removed: false },
+        { offer_id: 1, pinned: false, removed: true },
+      ],
+    });
     request.flush({ ...stream(), offers: [{ offer_id: 2, share: 100, state: 'disabled' }] });
     fixture.detectChanges();
     expect(row(1).classList.contains('removed')).toBe(true);
@@ -371,7 +459,10 @@ describe('Stream offer editor', () => {
     remove(2);
     click('save-offers');
     const request = http.expectOne(updateUrl);
-    expect(request.request.body).toEqual({ offers: [] });
+    expect(request.request.body).toEqual({
+      offers: [],
+      offer_states: [2, 1].map((offer_id) => ({ offer_id, pinned: false, removed: true })),
+    });
     request.flush({ ...stream(), offers: [] });
     fixture.detectChanges();
     expect(page.querySelectorAll('.assigned-offer.removed')).toHaveLength(2);

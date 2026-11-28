@@ -42,6 +42,7 @@ async def test_provide_keitaro_client_returns_the_request_app_client(
 async def test_provide_campaign_service_passes_the_injected_client(
     campaign_dependencies_module: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
+    campaign_repository_mock: MagicMock,
 ) -> None:
     """Build a service with the supplied client and return that instance."""
     client_mock: AsyncMock = AsyncMock(
@@ -59,10 +60,14 @@ async def test_provide_campaign_service_passes_the_injected_client(
 
     service: CampaignService = (
         await campaign_dependencies_module.provide_campaign_service(
-            keitaro_client=client_mock
+            keitaro_client=client_mock,
+            campaign_repository=campaign_repository_mock,
         )
     )
 
     assert service is service_mock
-    service_factory.assert_called_once_with(keitaro_client=client_mock)
+    service_factory.assert_called_once_with(
+        keitaro_client=client_mock,
+        campaign_repository=campaign_repository_mock,
+    )
     assert client_mock.mock_calls == []

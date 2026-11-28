@@ -289,7 +289,7 @@ async def test_lifespan_attempts_all_cleanup_when_one_close_fails(
     engine_dispose: AsyncMock = (
         database_engine_factory_mock.return_value.dispose
     )
-    failed_close = (
+    failed_close: AsyncMock = (
         client_close if failed_resource == "client" else engine_dispose
     )
     failed_close.side_effect = shutdown_error

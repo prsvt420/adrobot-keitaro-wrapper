@@ -25,7 +25,7 @@ def _isolate_settings_environment(
     """Keep unit tests independent from local configuration."""
     monkeypatch.chdir(tmp_path)
     for name in tuple(os.environ):
-        normalized_name = name.upper()
+        normalized_name: str = name.upper()
         if normalized_name.startswith(("APP_", "KEITARO_", "DATABASE_")) or (
             normalized_name == "LOG_LEVEL"
         ):
@@ -59,6 +59,19 @@ def campaign_dependencies_module(
 ) -> ModuleType:
     """Import campaign providers after isolating application settings."""
     return import_module(name="src.modules.campaigns.dependencies")
+
+
+@pytest.fixture
+def campaign_repository_mock(
+    campaign_dependencies_module: ModuleType,
+) -> MagicMock:
+    """Keep campaign state storage independent from PostgreSQL."""
+    repository: MagicMock = MagicMock(
+        spec=campaign_dependencies_module.CampaignRepository
+    )
+    repository.get_offer_states.return_value = []
+    repository.replace_offer_states.return_value = None
+    return repository
 
 
 @pytest.fixture

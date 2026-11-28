@@ -15,6 +15,7 @@ from tests.unit.integrations.keitaro.conftest import API_BASE_URL, API_KEY
 
 if TYPE_CHECKING:
     from src.integrations.keitaro import KeitaroClient
+    from src.integrations.keitaro.schemas import KeitaroCampaignResponseSchema
 
 
 @pytest.mark.anyio
@@ -224,7 +225,9 @@ async def test_get_campaigns_sends_only_supplied_pagination(
     query: dict[str, str],
 ) -> None:
     """Preserve zero offsets and leave omitted pagination to the server."""
-    result = await keitaro_client.get_campaigns(offset=offset, limit=limit)
+    result: list[KeitaroCampaignResponseSchema] = (
+        await keitaro_client.get_campaigns(offset=offset, limit=limit)
+    )
 
     request: Request = request_handler.call_args.args[0]
     assert dict(request.url.params) == query

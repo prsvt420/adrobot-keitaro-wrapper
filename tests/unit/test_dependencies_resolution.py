@@ -1,5 +1,5 @@
 from types import ModuleType
-from unittest.mock import AsyncMock, MagicMock, call
+from unittest.mock import ANY, AsyncMock, MagicMock, call
 
 import pytest
 from fastapi import Depends, FastAPI
@@ -68,8 +68,8 @@ async def test_dependencies_reuse_client_owned_by_lifespan(
         client_factory.assert_awaited_once_with()
         assert http_app.state.keitaro_client is client_mock
         assert service_factory.call_args_list == [
-            call(keitaro_client=client_mock),
-            call(keitaro_client=client_mock),
+            call(keitaro_client=client_mock, campaign_repository=ANY),
+            call(keitaro_client=client_mock, campaign_repository=ANY),
         ]
         assert client_mock.mock_calls == []
 
@@ -85,8 +85,9 @@ async def test_service_dependency_accepts_client_override(
     http_app: FastAPI,
     http_client: AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
+    campaign_repository_mock: MagicMock,
 ) -> None:
-    """Allow replacing the client provider without populating app state."""
+    """Allow replacing providers without populating application state."""
     client_mock: AsyncMock = AsyncMock(
         spec=keitaro_dependencies_module.KeitaroClient
     )
@@ -113,10 +114,22 @@ async def test_service_dependency_accepts_client_override(
         campaign_module=campaign_dependencies_module,
     )
 
+    async def override_repository() -> object:
+        """Provide state storage without a real database session."""
+        return campaign_repository_mock
+
+    monkeypatch.setitem(
+        dic=http_app.dependency_overrides,
+        name=campaign_dependencies_module.provide_campaign_repository,
+        value=override_repository,
+    )
     response: Response = await http_client.get(url="/dependency-check")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
-    service_factory.assert_called_once_with(keitaro_client=client_mock)
+    service_factory.assert_called_once_with(
+        keitaro_client=client_mock,
+        campaign_repository=campaign_repository_mock,
+    )
     assert not hasattr(http_app.state, "keitaro_client")
     assert client_mock.mock_calls == []

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from logging import ERROR
+from logging import ERROR, LogRecord
+from typing import Any
 from unittest.mock import AsyncMock, call
 
 import pytest
@@ -103,7 +104,7 @@ async def test_get_campaigns_rejects_invalid_pagination_without_api_calls(
     response: Response = await http_client.get(url=CAMPAIGN_URL, params=params)
 
     assert response.status_code == 422
-    details = response.json()["detail"]
+    details: list[dict[str, Any]] = response.json()["detail"]
     assert len(details) == 1
     assert details[0]["loc"] == ["query", next(iter(params))]
     assert campaign_router_client.mock_calls == []
@@ -151,7 +152,7 @@ async def test_get_campaigns_reports_upstream_failures_as_gateway_errors(
     assert campaign_router_client.mock_calls == [
         call.get_campaigns(offset=None, limit=None)
     ]
-    records = [
+    records: list[LogRecord] = [
         record for record in caplog.records if record.name == LOGGER_NAME
     ]
     assert len(records) == 1
@@ -169,18 +170,20 @@ async def test_openapi_documents_campaign_list_and_pagination(
     response: Response = await http_client.get(url="/openapi.json")
 
     assert response.status_code == 200
-    schema = response.json()
-    operation = schema["paths"][CAMPAIGN_URL]["get"]
+    schema: dict[str, Any] = response.json()
+    operation: dict[str, Any] = schema["paths"][CAMPAIGN_URL]["get"]
     assert operation["tags"] == ["campaigns"]
     assert {"200", "422", "502"} <= set(operation["responses"])
-    parameters = {item["name"]: item for item in operation["parameters"]}
+    parameters: dict[str, dict[str, Any]] = {
+        item["name"]: item for item in operation["parameters"]
+    }
     assert set(parameters) == {"offset", "limit"}
     for name in ("offset", "limit"):
-        parameter = parameters[name]
+        parameter: dict[str, Any] = parameters[name]
         assert parameter["in"] == "query"
         assert parameter["required"] is False
         assert parameter["schema"].get("default") is None
-        integer_schema = next(
+        integer_schema: dict[str, Any] = next(
             variant
             for variant in parameter["schema"]["anyOf"]
             if variant.get("type") == "integer"
@@ -191,12 +194,12 @@ async def test_openapi_documents_campaign_list_and_pagination(
         else:
             assert integer_schema["exclusiveMinimum"] == 0
 
-    response_schema = operation["responses"]["200"]["content"][
+    response_schema: dict[str, Any] = operation["responses"]["200"]["content"][
         "application/json"
     ]["schema"]
     assert response_schema["type"] == "array"
     item_ref: str = response_schema["items"]["$ref"]
-    item_schema = schema["components"]["schemas"][
+    item_schema: dict[str, Any] = schema["components"]["schemas"][
         item_ref.rsplit("/", maxsplit=1)[-1]
     ]
     assert set(item_schema["properties"]) == {"id", "name", "alias"}

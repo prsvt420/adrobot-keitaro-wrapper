@@ -3,7 +3,7 @@ from __future__ import annotations
 from importlib import import_module
 from types import ModuleType
 from typing import TYPE_CHECKING
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import FastAPI
@@ -83,10 +83,12 @@ def keitaro_client_mock(
 def campaign_service(
     campaign_service_module: ModuleType,
     keitaro_client_mock: AsyncMock,
+    campaign_repository_mock: MagicMock,
 ) -> CampaignService:
     """Create the service without constructing an HTTP client."""
     service: CampaignService = campaign_service_module.CampaignService(
-        keitaro_client=keitaro_client_mock
+        keitaro_client=keitaro_client_mock,
+        campaign_repository=campaign_repository_mock,
     )
     return service
 
@@ -97,12 +99,24 @@ def campaign_router_client(
     keitaro_dependencies_module: ModuleType,
     keitaro_client_mock: AsyncMock,
     monkeypatch: pytest.MonkeyPatch,
+    campaign_dependencies_module: ModuleType,
+    campaign_repository_mock: MagicMock,
 ) -> AsyncMock:
     """Resolve the real campaign service with an isolated upstream client."""
 
     async def override_client() -> object:
         """Provide the test client without constructing a network client."""
         return keitaro_client_mock
+
+    async def override_repository() -> object:
+        """Provide isolated state storage for router tests."""
+        return campaign_repository_mock
+
+    monkeypatch.setitem(
+        dic=http_app.dependency_overrides,
+        name=campaign_dependencies_module.provide_campaign_repository,
+        value=override_repository,
+    )
 
     monkeypatch.setitem(
         dic=http_app.dependency_overrides,

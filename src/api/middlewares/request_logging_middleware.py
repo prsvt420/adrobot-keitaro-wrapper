@@ -10,7 +10,7 @@ class RequestLoggingMiddleware:
     """Log HTTP request completion and duration."""
 
     def __init__(self, app: ASGIApp) -> None:
-        self._app = app
+        self._app: ASGIApp = app
 
     async def __call__(
         self,

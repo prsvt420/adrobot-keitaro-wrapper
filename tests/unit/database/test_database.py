@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from importlib import import_module
 from types import ModuleType
 from typing import TYPE_CHECKING
@@ -165,7 +165,9 @@ async def test_fastapi_reuses_a_session_within_each_request_and_closes_it(
         spec=async_sessionmaker, side_effect=[first_session, second_session]
     )
     app.state.database_session_factory = session_factory
-    provide_session = database_dependencies_module.provide_database_session
+    provide_session: Callable[[Request], AsyncIterator[AsyncSession]] = (
+        database_dependencies_module.provide_database_session
+    )
 
     async def dependency_check() -> dict[str, str]:
         """Check that cleanup has not run before the request handler."""

@@ -23,8 +23,8 @@ services:
     environment:
       DATABASE_HOST: database
     depends_on:
-      database:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test:
         - CMD
@@ -40,6 +40,17 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+
+  migrate:
+    image: adrobot-keitaro-wrapper-backend:0.1.0
+    command: ["alembic", "upgrade", "head"]
+    env_file:
+      - ".env"
+    environment:
+      DATABASE_HOST: database
+    depends_on:
+      database:
+        condition: service_healthy
 
   database:
     image: postgres:18-trixie

@@ -53,6 +53,27 @@ class CampaignOfferResponseSchema(BaseModel):
     state: str | None = Field(default=None, description="Offer state.")
 
 
+class StreamOfferStateSchema(BaseModel):
+    """Editor flags for a stream offer."""
+
+    offer_id: int = Field(gt=0, description="Offer identifier.")
+    pinned: bool = Field(default=False, description="Keep the current share.")
+    removed: bool = Field(
+        default=False, description="Keep a removed offer in history."
+    )
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="forbid", from_attributes=True
+    )
+
+    @model_validator(mode="after")
+    def validate_removed_offer(self) -> Self:
+        """Reject pinned offers that are excluded from distribution."""
+        if self.removed and self.pinned:
+            raise ValueError("A removed offer cannot be pinned.")
+        return self
+
+
 class CampaignStreamResponseSchema(BaseModel):
     """Campaign stream with its assigned offers."""
 
@@ -66,6 +87,10 @@ class CampaignStreamResponseSchema(BaseModel):
     )
     offers: list[CampaignOfferResponseSchema] = Field(
         description="Offers in their configured order."
+    )
+    offer_states: list[StreamOfferStateSchema] = Field(
+        default_factory=list,
+        description="Saved editor flags and removed offers.",
     )
 
     model_config: ClassVar[ConfigDict] = ConfigDict(validate_by_name=True)
@@ -94,6 +119,10 @@ class UpdateStreamOffersRequestSchema(BaseModel):
     offers: list[UpdateStreamOfferRequestSchema] = Field(
         description="Complete offer list; an empty list removes all offers."
     )
+    offer_states: list[StreamOfferStateSchema] | None = Field(
+        default=None,
+        description="Editor flags; omitted flags retain their saved values.",
+    )
 
     model_config: ClassVar[ConfigDict] = ConfigDict(extra="forbid")
 
@@ -103,4 +132,16 @@ class UpdateStreamOffersRequestSchema(BaseModel):
         offer_ids: list[int] = [offer.offer_id for offer in self.offers]
         if len(offer_ids) != len(set(offer_ids)):
             raise ValueError("Offer IDs must be unique.")
+        if self.offer_states is not None:
+            state_ids: list[int] = [
+                state.offer_id for state in self.offer_states
+            ]
+            if len(state_ids) != len(set(state_ids)):
+                raise ValueError("Offer state IDs must be unique.")
+            assigned_ids: set[int] = set(offer_ids)
+            for state in self.offer_states:
+                if state.removed == (state.offer_id in assigned_ids):
+                    raise ValueError(
+                        "Offer state must match its stream assignment."
+                    )
         return self

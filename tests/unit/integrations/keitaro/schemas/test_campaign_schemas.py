@@ -2,6 +2,7 @@ from types import ModuleType
 
 import pytest
 from pydantic import BaseModel, JsonValue, ValidationError
+from pydantic_core import ErrorDetails
 
 
 def test_create_campaign_requires_only_name(
@@ -58,7 +59,7 @@ def test_campaign_schemas_reject_invalid_required_values(
     with pytest.raises(expected_exception=ValidationError) as exception_info:
         schema_class.model_validate(obj=json)
 
-    errors = exception_info.value.errors()
+    errors: list[ErrorDetails] = exception_info.value.errors()
     assert len(errors) == 1
     assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == error_type

@@ -32,6 +32,13 @@ export interface CampaignStream {
   position: number | null;
   schema?: string | null;
   offers: CampaignOffer[];
+  offer_states?: StreamOfferState[];
+}
+
+export interface StreamOfferState {
+  offer_id: number;
+  pinned: boolean;
+  removed: boolean;
 }
 
 export interface CampaignDetails extends Campaign {
@@ -60,10 +67,11 @@ export class CampaignApi {
     campaignId: number,
     streamId: number,
     offers: { offer_id: number; share: number }[],
+    offerStates?: StreamOfferState[],
   ) {
     return this.http.put<CampaignStream>(
       `/api/v1/campaigns/${campaignId}/streams/${streamId}/offers`,
-      { offers },
+      offerStates === undefined ? { offers } : { offers, offer_states: offerStates },
     );
   }
 

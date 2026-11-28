@@ -51,12 +51,10 @@ export class StreamOfferEditor implements OnChanges {
   );
   protected readonly dirty = computed(() => {
     const current = this.rows()
-      .filter((row) => !row.removed)
-      .map((row) => `${row.offer_id}:${row.share}`)
+      .map((row) => `${row.offer_id}:${row.share}:${row.pinned}:${row.removed}`)
       .sort();
     const confirmed = this.confirmedRows()
-      .filter((row) => !row.removed)
-      .map((row) => `${row.offer_id}:${row.share}`)
+      .map((row) => `${row.offer_id}:${row.share}:${row.pinned}:${row.removed}`)
       .sort();
     return current.join('|') !== confirmed.join('|');
   });
@@ -76,7 +74,7 @@ export class StreamOfferEditor implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['stream']) {
-      const rows = mergeOfferDrafts(this.rows(), this.stream().offers);
+      const rows = mergeOfferDrafts(this.rows(), this.stream().offers, this.stream().offer_states);
       this.rows.set(rows);
       this.confirmedRows.set(rows.map((row) => ({ ...row })));
       if (!this.editable()) this.editing.set(false);
@@ -147,13 +145,7 @@ export class StreamOfferEditor implements OnChanges {
   }
 
   protected cancel(): void {
-    const pins = new Map(this.rows().map((row) => [row.offer_id, row.pinned]));
-    this.rows.set(
-      this.confirmedRows().map((row) => ({
-        ...row,
-        pinned: !row.removed && (pins.get(row.offer_id) ?? false),
-      })),
-    );
+    this.rows.set(this.confirmedRows().map((row) => ({ ...row })));
     this.editing.set(false);
     this.error.set('');
     this.success.set('');
@@ -170,8 +162,13 @@ export class StreamOfferEditor implements OnChanges {
     const offers = this.rows()
       .filter((row) => !row.removed)
       .map((row) => ({ offer_id: row.offer_id, share: row.share }));
+    const offerStates = this.rows().map((row) => ({
+      offer_id: row.offer_id,
+      pinned: row.pinned,
+      removed: row.removed,
+    }));
     this.api
-      .updateStreamOffers(this.campaignId(), this.stream().id, offers)
+      .updateStreamOffers(this.campaignId(), this.stream().id, offers, offerStates)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.busy.set(null)),
@@ -179,7 +176,7 @@ export class StreamOfferEditor implements OnChanges {
       .subscribe({
         next: (stream) => {
           this.acceptStream(stream);
-          this.success.set('Офферы сохранены в Keitaro.');
+          this.success.set('Офферы и настройки редактора сохранены.');
         },
         error: (error: unknown) => {
           if (error instanceof HttpErrorResponse && error.status === 404) {
@@ -189,6 +186,10 @@ export class StreamOfferEditor implements OnChanges {
           } else if (error instanceof HttpErrorResponse && error.status === 422) {
             this.error.set(
               'Не удалось сохранить офферы. Обновите поток и проверьте его настройки.',
+            );
+          } else if (error instanceof HttpErrorResponse && error.status === 503) {
+            this.error.set(
+              'Не удалось сохранить настройки редактора. Данные Keitaro могли измениться. Обновите поток перед повторным сохранением.',
             );
           } else {
             this.error.set(
@@ -257,7 +258,7 @@ export class StreamOfferEditor implements OnChanges {
   }
 
   private acceptStream(stream: CampaignStream): void {
-    const rows = mergeOfferDrafts(this.rows(), stream.offers);
+    const rows = mergeOfferDrafts(this.rows(), stream.offers, stream.offer_states);
     this.rows.set(rows);
     this.confirmedRows.set(rows.map((row) => ({ ...row })));
     this.changed.emit(stream);

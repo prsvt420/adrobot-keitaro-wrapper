@@ -23,7 +23,7 @@ from pydantic import ValidationError
 from tests.unit.integrations.keitaro.conftest import API_KEY
 
 if TYPE_CHECKING:
-    from src.integrations.keitaro import KeitaroClient
+    from src.integrations.keitaro import KeitaroClient, KeitaroHTTPError
 
 
 @pytest.mark.anyio
@@ -85,7 +85,7 @@ async def test_client_preserves_http_status_without_exposing_response_body(
     ) as exception_info:
         await keitaro_client.get_campaign(campaign_id=101)
 
-    error = exception_info.value
+    error: KeitaroHTTPError = exception_info.value
     assert isinstance(error, keitaro_client_module.KeitaroClientError)
     assert error.status_code == status_code
     assert str(error) == f"Keitaro returned HTTP {status_code}."

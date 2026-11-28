@@ -1,4 +1,4 @@
-from logging import ERROR
+from logging import ERROR, LogRecord
 from types import ModuleType
 from unittest.mock import AsyncMock
 
@@ -79,7 +79,7 @@ async def test_get_offers_handles_upstream_failures(
 
     assert response.status_code == 502
     assert response.json() == {"detail": "Keitaro request failed."}
-    record = next(
+    record: LogRecord = next(
         item
         for item in caplog.records
         if item.name == "src.modules.offers.router"

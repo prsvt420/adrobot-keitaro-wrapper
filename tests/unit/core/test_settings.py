@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from pydantic import HttpUrl, SecretStr, ValidationError
+from pydantic_core import ErrorDetails
 
 if TYPE_CHECKING:
     from src.core.settings import Settings
@@ -250,7 +251,7 @@ def test_settings_requires_api_key(
     with pytest.raises(expected_exception=ValidationError) as exception_info:
         settings_class(_env_file=None)
 
-    errors = exception_info.value.errors()
+    errors: list[ErrorDetails] = exception_info.value.errors()
     assert len(errors) == 1
     assert errors[0]["loc"] == ("keitaro_api_key",)
     assert errors[0]["type"] == "missing"
@@ -293,7 +294,7 @@ def test_settings_rejects_invalid_keitaro_urls(
             }
         )
 
-    errors = exception_info.value.errors()
+    errors: list[ErrorDetails] = exception_info.value.errors()
     assert len(errors) == 1
     assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == error_type
@@ -327,7 +328,7 @@ def test_settings_rejects_invalid_keitaro_ids(
             obj={"keitaro_api_key": API_KEY, field_name: invalid_value}
         )
 
-    errors = exception_info.value.errors()
+    errors: list[ErrorDetails] = exception_info.value.errors()
     assert len(errors) == 1
     assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == error_type
@@ -343,7 +344,7 @@ def test_settings_rejects_invalid_log_level(
             obj={"keitaro_api_key": API_KEY, "log_level": log_level}
         )
 
-    errors = exception_info.value.errors()
+    errors: list[ErrorDetails] = exception_info.value.errors()
     assert len(errors) == 1
     assert errors[0]["loc"] == ("log_level",)
     assert errors[0]["type"] == "literal_error"
@@ -401,8 +402,8 @@ def test_database_url_preserves_special_password_characters(
     settings_class: type[Settings],
 ) -> None:
     """Preserve reserved URL characters in database passwords."""
-    password = "p@ss:/?#%word"  # noqa: S105 - test credential
-    settings = settings_class(
+    password: str = "p@ss:/?#%word"  # noqa: S105 - test credential
+    settings: Settings = settings_class(
         _env_file=None,
         keitaro_api_key=SecretStr(API_KEY),
         database_password=SecretStr(password),

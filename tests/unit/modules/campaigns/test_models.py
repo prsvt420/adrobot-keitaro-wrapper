@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from typing import TYPE_CHECKING
 
 import pytest
@@ -56,7 +56,7 @@ def test_offer_state_defaults_and_stream_isolation(
         session.commit()
 
     with Session(bind=database_engine) as session:
-        states = session.scalars(
+        states: Sequence[StreamOfferState] = session.scalars(
             statement=select(offer_state_model).order_by(
                 offer_state_model.campaign_id, offer_state_model.stream_id
             )

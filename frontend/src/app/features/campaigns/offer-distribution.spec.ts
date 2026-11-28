@@ -15,6 +15,37 @@ function shares(rows: readonly OfferDraft[]): Record<number, number> {
 }
 
 describe('Offer distribution', () => {
+  it('uses persisted flags and discards unconfirmed local state on refresh', () => {
+    const drafts = [row(1, 50, { pinned: true }), row(99, 50)];
+    const offers = [
+      { offer_id: 1, share: 40, state: 'active' },
+      { offer_id: 2, share: 60, state: 'active' },
+    ];
+    const merged = mergeOfferDrafts(drafts, offers, [
+      { offer_id: 1, pinned: false, removed: false },
+      { offer_id: 2, pinned: true, removed: false },
+      { offer_id: 3, pinned: false, removed: true },
+    ]);
+    expect(merged).toEqual([
+      row(2, 60, { pinned: true }),
+      row(1, 40),
+      { offer_id: 3, share: 0, state: null, pinned: false, removed: true },
+    ]);
+    expect(drafts[0].pinned).toBe(true);
+    expect(drafts[1].offer_id).toBe(99);
+  });
+
+  it('takes assignments from Keitaro when an offer is restored externally', () => {
+    const merged = mergeOfferDrafts(
+      [],
+      [{ offer_id: 1, share: 100, state: 'active' }],
+      [{ offer_id: 1, pinned: false, removed: true }],
+    );
+    expect(merged).toEqual([row(1, 100)]);
+    expect(mergeOfferDrafts([], [{ offer_id: 1, share: 100, state: 'active' }], [])).toEqual([
+      row(1, 100),
+    ]);
+  });
   it('redistributes a fourth offer to four equal shares without mutating the current draft', () => {
     const rows = Object.freeze([
       Object.freeze(row(1, 34)),

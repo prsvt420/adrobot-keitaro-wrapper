@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock
 
 import pytest
@@ -130,14 +130,14 @@ async def test_openapi_documents_campaign_creation(
     response: Response = await http_client.get(url="/openapi.json")
 
     assert response.status_code == 200
-    schema = response.json()
-    operation = schema["paths"][CAMPAIGN_URL]["post"]
+    schema: dict[str, Any] = response.json()
+    operation: dict[str, Any] = schema["paths"][CAMPAIGN_URL]["post"]
     assert operation["tags"] == ["campaigns"]
     assert {"201", "404", "422", "502"} <= set(operation["responses"])
     response_ref: str = operation["responses"]["201"]["content"][
         "application/json"
     ]["schema"]["$ref"]
-    response_schema = schema["components"]["schemas"][
+    response_schema: dict[str, Any] = schema["components"]["schemas"][
         response_ref.rsplit("/", maxsplit=1)[-1]
     ]
     assert set(response_schema["properties"]) == {"id", "name", "alias"}

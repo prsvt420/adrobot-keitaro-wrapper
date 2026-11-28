@@ -7,7 +7,7 @@ from src.database.base import Base
 class StreamOfferState(Base):
     """Store editor flags for an offer within a Keitaro campaign stream."""
 
-    __tablename__ = "stream_offer_states"
+    __tablename__: str = "stream_offer_states"
     __table_args__: tuple[CheckConstraint, ...] = (
         CheckConstraint(
             sqltext="campaign_id > 0 AND stream_id > 0 AND offer_id > 0",

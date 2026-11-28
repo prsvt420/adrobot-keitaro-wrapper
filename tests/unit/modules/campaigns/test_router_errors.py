@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from logging import ERROR
+from logging import ERROR, LogRecord
 from unittest.mock import AsyncMock
 
 import pytest
@@ -53,7 +53,7 @@ async def test_create_campaign_handles_upstream_failure(
     failed_method.assert_awaited_once()
     campaign_router_client.create_stream.assert_not_awaited()
     campaign_router_client.delete_campaign.assert_not_awaited()
-    records = [
+    records: list[LogRecord] = [
         record for record in caplog.records if record.name == LOGGER_NAME
     ]
     assert len(records) == 1
@@ -117,7 +117,7 @@ async def test_create_campaign_logs_failed_rollback(
     campaign_router_client.delete_campaign.assert_awaited_once_with(
         campaign_id=401
     )
-    records = [
+    records: list[LogRecord] = [
         record for record in caplog.records if record.name == LOGGER_NAME
     ]
     assert len(records) == 1

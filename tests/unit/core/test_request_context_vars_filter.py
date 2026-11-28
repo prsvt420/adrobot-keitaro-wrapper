@@ -4,6 +4,8 @@ from types import ModuleType
 
 import pytest
 
+from src.core.logging import RequestContextVarsFilter
+
 
 @pytest.mark.parametrize(
     argnames="request_id",
@@ -23,7 +25,9 @@ def test_request_context_vars_filter_adds_available_context(
         args=(),
         exc_info=None,
     )
-    request_context_vars_filter = logging_module.RequestContextVarsFilter()
+    request_context_vars_filter: RequestContextVarsFilter = (
+        logging_module.RequestContextVarsFilter()
+    )
 
     def apply_filter() -> bool:
         """Apply the filter inside an independent request context."""

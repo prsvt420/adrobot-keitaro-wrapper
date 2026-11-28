@@ -21,10 +21,13 @@ from src.modules.campaigns.exceptions import (
     OfferNotFoundError,
     StreamOffersNotSupportedError,
 )
+from src.modules.campaigns.models import StreamOfferState
+from src.modules.campaigns.repository import CampaignRepository
 from src.modules.campaigns.schemas import (
     CampaignDetailsResponseSchema,
     CampaignOfferResponseSchema,
     CampaignStreamResponseSchema,
+    StreamOfferStateSchema,
     UpdateStreamOfferRequestSchema,
 )
 
@@ -35,9 +38,11 @@ class CampaignService:
     def __init__(
         self,
         keitaro_client: KeitaroClient,
+        campaign_repository: CampaignRepository,
     ) -> None:
-        """Initialize the service with a Keitaro client."""
+        """Initialize the service with its client and repository."""
         self._keitaro_client: KeitaroClient = keitaro_client
+        self._campaign_repository: CampaignRepository = campaign_repository
 
     async def get_campaigns(
         self,
@@ -63,11 +68,20 @@ class CampaignService:
             )
         )
 
+        offer_states: list[StreamOfferState] = (
+            await self._campaign_repository.get_offer_states(
+                campaign_id=campaign_id
+            )
+        )
+
         return CampaignDetailsResponseSchema(
             id=campaign.id,
             name=campaign.name,
             alias=campaign.alias,
-            streams=[self._stream_response(stream) for stream in streams],
+            streams=[
+                self._stream_response(stream=stream, offer_states=offer_states)
+                for stream in streams
+            ],
         )
 
     async def update_stream_offers(
@@ -75,6 +89,7 @@ class CampaignService:
         campaign_id: int,
         stream_id: int,
         offers: list[UpdateStreamOfferRequestSchema],
+        offer_states: list[StreamOfferStateSchema] | None = None,
     ) -> CampaignStreamResponseSchema:
         """Replace offers belonging to a campaign's offer stream."""
         await self._get_campaign(campaign_id=campaign_id)
@@ -84,7 +99,27 @@ class CampaignService:
         if stream.schema_ != "landings":
             raise StreamOffersNotSupportedError(stream_id=stream_id)
 
-        await self._ensure_offers_exist(offers=offers)
+        saved_states: list[StreamOfferState] = (
+            await self._campaign_repository.get_offer_states(
+                campaign_id=campaign_id
+            )
+        )
+        saved_states = [
+            state for state in saved_states if state.stream_id == stream_id
+        ]
+        known_offer_ids: set[int] = {
+            state.offer_id for state in saved_states
+        } | {offer.offer_id for offer in stream.offers or []}
+        await self._ensure_offers_exist(
+            offers=offers
+            + [
+                UpdateStreamOfferRequestSchema(
+                    offer_id=state.offer_id, share=0
+                )
+                for state in offer_states or []
+                if state.removed and state.offer_id not in known_offer_ids
+            ]
+        )
 
         try:
             stream = await self._keitaro_client.update_stream(
@@ -100,7 +135,50 @@ class CampaignService:
                 ) from error
             raise
 
-        return self._stream_response(stream=stream)
+        saved_states = self._offer_states(
+            campaign_id=campaign_id,
+            stream=stream,
+            saved_states=saved_states,
+            offer_states=offer_states,
+            known_offer_ids=known_offer_ids,
+        )
+        await self._campaign_repository.replace_offer_states(
+            campaign_id=campaign_id,
+            stream_id=stream_id,
+            offer_states=saved_states,
+        )
+
+        return self._stream_response(stream=stream, offer_states=saved_states)
+
+    @staticmethod
+    def _offer_states(
+        campaign_id: int,
+        stream: KeitaroStreamResponseSchema,
+        saved_states: list[StreamOfferState],
+        offer_states: list[StreamOfferStateSchema] | None,
+        known_offer_ids: set[int],
+    ) -> list[StreamOfferState]:
+        """Reconcile saved flags and history with Keitaro assignments."""
+        pins: dict[int, bool] = {
+            state.offer_id: state.pinned for state in saved_states
+        }
+        pins.update(
+            {state.offer_id: state.pinned for state in offer_states or []}
+        )
+        assigned_ids: set[int] = {
+            offer.offer_id for offer in stream.offers or []
+        }
+
+        return [
+            StreamOfferState(
+                campaign_id=campaign_id,
+                stream_id=stream.id,
+                offer_id=offer_id,
+                removed=offer_id not in assigned_ids,
+                pinned=offer_id in assigned_ids and pins.get(offer_id, False),
+            )
+            for offer_id in sorted(known_offer_ids | assigned_ids | set(pins))
+        ]
 
     async def create_campaign(
         self,
@@ -237,8 +315,12 @@ class CampaignService:
     @staticmethod
     def _stream_response(
         stream: KeitaroStreamResponseSchema,
+        offer_states: list[StreamOfferState],
     ) -> CampaignStreamResponseSchema:
         """Expose public stream fields and assigned offer shares."""
+        assigned_ids: set[int] = {
+            offer.offer_id for offer in stream.offers or []
+        }
         return CampaignStreamResponseSchema(
             id=stream.id,
             name=stream.name,
@@ -253,6 +335,15 @@ class CampaignService:
                     state=offer.state,
                 )
                 for offer in stream.offers or []
+            ],
+            offer_states=[
+                StreamOfferStateSchema(
+                    offer_id=state.offer_id,
+                    pinned=state.pinned and state.offer_id in assigned_ids,
+                    removed=state.offer_id not in assigned_ids,
+                )
+                for state in offer_states
+                if state.stream_id == stream.id
             ],
         )
 

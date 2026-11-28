@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from logging import ERROR
-from typing import TYPE_CHECKING
-from unittest.mock import ANY, AsyncMock, call
+from logging import ERROR, LogRecord
+from typing import TYPE_CHECKING, Any
+from unittest.mock import ANY, AsyncMock, _Call, call
 
 import pytest
 from httpx import AsyncClient, Response
@@ -28,7 +28,7 @@ def stream_offers_client(
     )
 
     campaign_router_client.get_campaign.return_value = campaign_response
-    stream = KeitaroStreamResponseSchema(
+    stream: KeitaroStreamResponseSchema = KeitaroStreamResponseSchema(
         id=502,
         campaign_id=401,
         name="Offers",
@@ -120,6 +120,10 @@ async def test_update_stream_offers_preserves_states_and_requested_order(
         "state": "active",
         "position": 2,
         "offers": updated_offers,
+        "offer_states": [
+            {"offer_id": offer_id, "pinned": False, "removed": False}
+            for offer_id in (902, 903, 904, 905)
+        ],
     }
     update_request: KeitaroUpdateStreamRequestSchema = (
         stream_offers_client.update_stream.await_args.kwargs["json"]
@@ -160,6 +164,7 @@ async def test_update_stream_offers_clears_assignments_without_catalog_lookup(
         "position": None,
         "schema": "landings",
         "offers": [],
+        "offer_states": [],
     }
     update_request: KeitaroUpdateStreamRequestSchema = (
         stream_offers_client.update_stream.await_args.kwargs["json"]
@@ -312,7 +317,7 @@ async def test_update_stream_offers_reports_missing_resources_at_their_stage(
 
     assert response.status_code == 404
     assert response.json() == {"detail": detail}
-    expected_calls = [call.get_campaign(campaign_id=401)]
+    expected_calls: list[_Call] = [call.get_campaign(campaign_id=401)]
     if failed_method != "get_campaign":
         expected_calls.append(call.get_stream(stream_id=502))
     if failed_method == "update_stream":
@@ -444,20 +449,20 @@ async def test_update_stream_offers_logs_upstream_failures_without_retrying(
 
     assert response.status_code == 502
     assert response.json() == {"detail": "Keitaro request failed."}
-    all_calls = [
+    all_calls: list[_Call] = [
         call.get_campaign(campaign_id=401),
         call.get_stream(stream_id=502),
         call.get_offers(),
         call.update_stream(stream_id=502, json=ANY),
     ]
-    call_count = {
+    call_count: int = {
         "get_campaign": 1,
         "get_stream": 2,
         "get_offers": 3,
         "update_stream": 4,
     }[failed_method]
     assert stream_offers_client.mock_calls == all_calls[:call_count]
-    records = [
+    records: list[LogRecord] = [
         record for record in caplog.records if record.name == LOGGER_NAME
     ]
     assert len(records) == 1
@@ -475,32 +480,38 @@ async def test_openapi_documents_stream_offer_replacement(
     response: Response = await http_client.get(url="/openapi.json")
 
     assert response.status_code == 200
-    schema = response.json()
-    operation = schema["paths"][
+    schema: dict[str, Any] = response.json()
+    operation: dict[str, Any] = schema["paths"][
         "/api/v1/campaigns/{campaign_id}/streams/{stream_id}/offers"
     ]["put"]
     assert operation["tags"] == ["campaigns"]
     assert {"200", "404", "422", "502"} <= set(operation["responses"])
-    parameters = {item["name"]: item for item in operation["parameters"]}
+    parameters: dict[str, dict[str, Any]] = {
+        item["name"]: item for item in operation["parameters"]
+    }
     assert set(parameters) == {"campaign_id", "stream_id"}
     for parameter in parameters.values():
         assert parameter["in"] == "path"
         assert parameter["required"] is True
         assert parameter["schema"]["exclusiveMinimum"] == 0
 
-    components = schema["components"]["schemas"]
-    body = operation["requestBody"]
+    components: dict[str, Any] = schema["components"]["schemas"]
+    body: dict[str, Any] = operation["requestBody"]
     assert body["required"] is True
     body_ref: str = body["content"]["application/json"]["schema"]["$ref"]
-    body_schema = components[body_ref.rsplit("/", maxsplit=1)[-1]]
+    body_schema: dict[str, Any] = components[
+        body_ref.rsplit("/", maxsplit=1)[-1]
+    ]
     assert body_schema["required"] == ["offers"]
-    assert set(body_schema["properties"]) == {"offers"}
+    assert set(body_schema["properties"]) == {"offers", "offer_states"}
     assert body_schema["additionalProperties"] is False
-    offers = body_schema["properties"]["offers"]
+    offers: dict[str, Any] = body_schema["properties"]["offers"]
     assert offers["type"] == "array"
     assert offers.get("minItems", 0) == 0
     offer_ref: str = offers["items"]["$ref"]
-    offer_schema = components[offer_ref.rsplit("/", maxsplit=1)[-1]]
+    offer_schema: dict[str, Any] = components[
+        offer_ref.rsplit("/", maxsplit=1)[-1]
+    ]
     assert set(offer_schema["properties"]) == {"offer_id", "share"}
     assert set(offer_schema["required"]) == {"offer_id", "share"}
     assert offer_schema["additionalProperties"] is False
@@ -511,7 +522,9 @@ async def test_openapi_documents_stream_offer_replacement(
     stream_ref: str = operation["responses"]["200"]["content"][
         "application/json"
     ]["schema"]["$ref"]
-    stream_schema = components[stream_ref.rsplit("/", maxsplit=1)[-1]]
+    stream_schema: dict[str, Any] = components[
+        stream_ref.rsplit("/", maxsplit=1)[-1]
+    ]
     assert set(stream_schema["properties"]) == {
         "id",
         "name",
@@ -520,4 +533,5 @@ async def test_openapi_documents_stream_offer_replacement(
         "position",
         "schema",
         "offers",
+        "offer_states",
     }

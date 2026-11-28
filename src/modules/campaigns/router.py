@@ -2,6 +2,7 @@ from logging import Logger, getLogger
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
+from sqlalchemy.exc import SQLAlchemyError
 
 from src.api.schemas import ErrorResponseSchema
 from src.integrations.keitaro import KeitaroClientError
@@ -78,6 +79,10 @@ async def get_campaigns(
     path="/{campaign_id}",
     response_model=CampaignDetailsResponseSchema,
     responses={
+        status.HTTP_503_SERVICE_UNAVAILABLE: {
+            "model": ErrorResponseSchema,
+            "description": "Campaign state storage is unavailable",
+        },
         status.HTTP_404_NOT_FOUND: {
             "model": ErrorResponseSchema,
             "description": "Campaign not found",
@@ -104,6 +109,15 @@ async def get_campaign(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=str(error)
         ) from error
+    except (SQLAlchemyError, OSError) as error:
+        logger.exception(
+            msg="Campaign state retrieval failed.",
+            extra={"event": "campaign_state_retrieval_failed"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Campaign state storage is unavailable.",
+        ) from error
     except KeitaroClientError as error:
         logger.exception(
             msg="Campaign retrieval failed.",
@@ -119,6 +133,10 @@ async def get_campaign(
     path="/{campaign_id}/streams/{stream_id}/offers",
     response_model=CampaignStreamResponseSchema,
     responses={
+        status.HTTP_503_SERVICE_UNAVAILABLE: {
+            "model": ErrorResponseSchema,
+            "description": "Campaign state storage is unavailable",
+        },
         status.HTTP_404_NOT_FOUND: {
             "model": ErrorResponseSchema,
             "description": "Campaign, stream or offer not found",
@@ -149,6 +167,7 @@ async def update_stream_offers(
             campaign_id=campaign_id,
             stream_id=stream_id,
             offers=request_schema.offers,
+            offer_states=request_schema.offer_states,
         )
     except (
         CampaignNotFoundError,
@@ -162,6 +181,15 @@ async def update_stream_offers(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(error),
+        ) from error
+    except (SQLAlchemyError, OSError) as error:
+        logger.exception(
+            msg="Stream offer state update failed.",
+            extra={"event": "stream_offer_state_update_failed"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Campaign state storage is unavailable.",
         ) from error
     except KeitaroClientError as error:
         logger.exception(

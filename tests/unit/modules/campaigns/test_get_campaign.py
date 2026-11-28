@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from logging import ERROR
-from unittest.mock import AsyncMock, call
+from logging import ERROR, LogRecord
+from typing import Any
+from unittest.mock import AsyncMock, _Call, call
 
 import pytest
 from httpx import AsyncClient, HTTPStatusError, ReadTimeout, Request, Response
@@ -76,6 +77,7 @@ async def test_get_campaign_returns_public_details_in_upstream_order(
                 "state": "active",
                 "position": 9,
                 "schema": "landings",
+                "offer_states": [],
                 "offers": [
                     {"offer_id": 903, "share": 0, "state": None},
                     {"offer_id": 902, "share": 150, "state": "active"},
@@ -89,6 +91,7 @@ async def test_get_campaign_returns_public_details_in_upstream_order(
                 "position": None,
                 "schema": None,
                 "offers": [],
+                "offer_states": [],
             },
         ],
     }
@@ -144,7 +147,7 @@ async def test_get_campaign_rejects_invalid_ids_without_api_calls(
     )
 
     assert response.status_code == 422
-    details = response.json()["detail"]
+    details: list[dict[str, Any]] = response.json()["detail"]
     assert len(details) == 1
     assert details[0]["loc"] == ["path", "campaign_id"]
     assert campaign_router_client.mock_calls == []
@@ -229,12 +232,12 @@ async def test_get_campaign_logs_upstream_failures_as_gateway_errors(
 
     assert response.status_code == 502
     assert response.json() == {"detail": "Keitaro request failed."}
-    expected_calls = [call.get_campaign(campaign_id=401)]
+    expected_calls: list[_Call] = [call.get_campaign(campaign_id=401)]
     if failed_method_name == "get_campaign_streams":
         expected_calls.append(call.get_campaign_streams(campaign_id=401))
     assert campaign_router_client.mock_calls == expected_calls
     failed_method.assert_awaited_once_with(campaign_id=401)
-    records = [
+    records: list[LogRecord] = [
         record for record in caplog.records if record.name == LOGGER_NAME
     ]
     assert len(records) == 1
@@ -252,11 +255,13 @@ async def test_openapi_documents_campaign_details_and_nested_offers(
     response: Response = await http_client.get(url="/openapi.json")
 
     assert response.status_code == 200
-    schema = response.json()
-    operation = schema["paths"]["/api/v1/campaigns/{campaign_id}"]["get"]
+    schema: dict[str, Any] = response.json()
+    operation: dict[str, Any] = schema["paths"][
+        "/api/v1/campaigns/{campaign_id}"
+    ]["get"]
     assert operation["tags"] == ["campaigns"]
     assert {"200", "404", "422", "502"} <= set(operation["responses"])
-    parameter = operation["parameters"][0]
+    parameter: dict[str, Any] = operation["parameters"][0]
     assert parameter["name"] == "campaign_id"
     assert parameter["in"] == "path"
     assert parameter["required"] is True
@@ -266,8 +271,10 @@ async def test_openapi_documents_campaign_details_and_nested_offers(
     details_ref: str = operation["responses"]["200"]["content"][
         "application/json"
     ]["schema"]["$ref"]
-    components = schema["components"]["schemas"]
-    details_schema = components[details_ref.rsplit("/", maxsplit=1)[-1]]
+    components: dict[str, Any] = schema["components"]["schemas"]
+    details_schema: dict[str, Any] = components[
+        details_ref.rsplit("/", maxsplit=1)[-1]
+    ]
     assert set(details_schema["properties"]) == {
         "id",
         "name",
@@ -275,7 +282,9 @@ async def test_openapi_documents_campaign_details_and_nested_offers(
         "streams",
     }
     stream_ref: str = details_schema["properties"]["streams"]["items"]["$ref"]
-    stream_schema = components[stream_ref.rsplit("/", maxsplit=1)[-1]]
+    stream_schema: dict[str, Any] = components[
+        stream_ref.rsplit("/", maxsplit=1)[-1]
+    ]
     assert set(stream_schema["properties"]) == {
         "id",
         "name",
@@ -284,9 +293,12 @@ async def test_openapi_documents_campaign_details_and_nested_offers(
         "position",
         "schema",
         "offers",
+        "offer_states",
     }
     offer_ref: str = stream_schema["properties"]["offers"]["items"]["$ref"]
-    offer_schema = components[offer_ref.rsplit("/", maxsplit=1)[-1]]
+    offer_schema: dict[str, Any] = components[
+        offer_ref.rsplit("/", maxsplit=1)[-1]
+    ]
     assert set(offer_schema["properties"]) == {"offer_id", "share", "state"}
     assert offer_schema["properties"]["share"]["minimum"] == 0
     assert "maximum" not in offer_schema["properties"]["share"]

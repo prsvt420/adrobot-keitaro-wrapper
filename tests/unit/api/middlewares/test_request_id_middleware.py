@@ -1,7 +1,9 @@
 import asyncio
+from collections.abc import Sequence
 from contextvars import Token
 from importlib import import_module
-from logging import INFO, Filter, Logger, getLogger
+from logging import INFO, Filter, Logger, LogRecord, getLogger
+from types import ModuleType
 from uuid import UUID
 
 import pytest
@@ -65,7 +67,7 @@ async def test_request_id_middleware_correlates_logs(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Attach the response request ID to logs emitted by an endpoint."""
-    logging_module = import_module(name="src.core.logging")
+    logging_module: ModuleType = import_module(name="src.core.logging")
     request_context_filter: Filter = logging_module.RequestContextVarsFilter()
     logger: Logger = getLogger(name=__name__)
 
@@ -85,7 +87,9 @@ async def test_request_id_middleware_correlates_logs(
         caplog.handler.removeFilter(filter=request_context_filter)
 
     assert response.status_code == status.HTTP_200_OK
-    records = [record for record in caplog.records if record.name == __name__]
+    records: list[LogRecord] = [
+        record for record in caplog.records if record.name == __name__
+    ]
     assert len(records) == 1
     assert records[0].getMessage() == "Request context observed."
     assert records[0].__dict__["request_id"] == (
@@ -154,7 +158,7 @@ async def test_request_id_middleware_isolates_concurrent_requests(
         endpoint=overlap_requests,
         methods=["GET"],
     )
-    responses = await asyncio.wait_for(
+    responses: Sequence[Response] = await asyncio.wait_for(
         fut=asyncio.gather(
             http_client.get(
                 url="/overlap/first",
@@ -165,6 +169,8 @@ async def test_request_id_middleware_isolates_concurrent_requests(
         timeout=5.0,
     )
 
+    first_response: Response
+    second_response: Response
     first_response, second_response = responses
     assert first_response.status_code == status.HTTP_200_OK
     assert second_response.status_code == status.HTTP_200_OK

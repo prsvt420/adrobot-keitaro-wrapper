@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from fastapi import status
 from httpx import AsyncClient, Response
@@ -23,6 +25,6 @@ async def test_openapi_documents_livez_endpoint(
     response: Response = await http_client.get(url="/openapi.json")
 
     assert response.status_code == status.HTTP_200_OK
-    operation = response.json()["paths"]["/livez"]["get"]
+    operation: dict[str, Any] = response.json()["paths"]["/livez"]["get"]
     assert operation["tags"] == ["probes"]
     assert operation["responses"]["200"]["description"] == "App is alive"

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from pydantic import JsonValue, ValidationError
+from pydantic_core import ErrorDetails
 
 if TYPE_CHECKING:
     from src.core.settings import Settings
@@ -78,7 +79,7 @@ def test_campaign_request_rejects_invalid_values_and_unknown_fields(
             obj=json
         )
 
-    errors = exception_info.value.errors()
+    errors: list[ErrorDetails] = exception_info.value.errors()
     assert len(errors) == 1
     assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == error_type
@@ -145,7 +146,7 @@ def test_campaign_response_requires_a_positive_identifier(
             obj={"id": 0, "name": "Campaign"}
         )
 
-    errors = exception_info.value.errors()
+    errors: list[ErrorDetails] = exception_info.value.errors()
     assert len(errors) == 1
     assert errors[0]["loc"] == ("id",)
     assert errors[0]["type"] == "greater_than"

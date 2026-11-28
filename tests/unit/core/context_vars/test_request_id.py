@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Sequence
 from contextvars import Context, Token
 
 from src.core.context_vars.request_id import (
@@ -72,7 +73,7 @@ def test_request_id_context_var_isolates_async_tasks() -> None:
         """Overlap two requests in their own task contexts."""
         first_ready: asyncio.Event = asyncio.Event()
         second_ready: asyncio.Event = asyncio.Event()
-        request_ids = await asyncio.gather(
+        request_ids: Sequence[str | None] = await asyncio.gather(
             run_request(
                 request_id="request-1",
                 ready=first_ready,

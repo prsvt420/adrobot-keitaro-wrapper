@@ -12,6 +12,7 @@ from typing import Any, Literal
 from weakref import ReferenceType, WeakValueDictionary
 
 import pytest
+from _pytest.capture import CaptureResult
 from uvicorn.config import LOGGING_CONFIG
 
 
@@ -78,7 +79,9 @@ def test_configure_logging_formats_json_with_utc_and_context(
 
     output: str = capsys.readouterr().out
     payload: dict[str, Any] = json.loads(s=output)
-    formatter = logging.getLogger().handlers[0].formatter
+    formatter: logging.Formatter | None = (
+        logging.getLogger().handlers[0].formatter
+    )
 
     assert logging.getLogger().level == logging.INFO
     assert formatter is not None
@@ -164,7 +167,7 @@ def test_configure_logging_replaces_uvicorn_output(
         extra={"color_message": "Started server process [\x1b[36m%d\x1b[0m]"},
     )
 
-    captured = capsys.readouterr()
+    captured: CaptureResult[str] = capsys.readouterr()
     lines: list[str] = captured.out.splitlines()
     assert captured.err == ""
     assert len(lines) == 1

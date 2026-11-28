@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from pydantic import BaseModel, JsonValue, ValidationError
+from pydantic_core import ErrorDetails
 
 if TYPE_CHECKING:
     from src.integrations.keitaro.schemas import (
@@ -195,7 +196,7 @@ def test_stream_schemas_reject_invalid_values(
     with pytest.raises(expected_exception=ValidationError) as exception_info:
         schema_class.model_validate(obj=json)
 
-    errors = exception_info.value.errors()
+    errors: list[ErrorDetails] = exception_info.value.errors()
     assert len(errors) == 1
     assert errors[0]["loc"] == location
     assert errors[0]["type"] == error_type
