@@ -3,8 +3,9 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, distinctUntilChanged, map, of, startWith, Subject, switchMap } from 'rxjs';
-import { ArrowIcon } from '../../shared/arrow-icon';
-import { CampaignApi, CampaignDetails } from './campaign-api';
+import { PageHeader } from '../../shared/page-header';
+import { CampaignApi, CampaignDetails, CampaignStream } from './campaign-api';
+import { StreamOfferEditor } from './stream-offer-editor';
 
 type DetailsState =
   | { status: 'loading' }
@@ -13,7 +14,7 @@ type DetailsState =
 
 @Component({
   selector: 'app-campaign-details',
-  imports: [RouterLink, ArrowIcon],
+  imports: [RouterLink, PageHeader, StreamOfferEditor],
   templateUrl: './campaign-details.html',
   styleUrl: './campaign-details.scss',
 })
@@ -63,6 +64,22 @@ export class CampaignDetailsPage {
 
   protected retry(): void {
     this.reloadRequests.next();
+  }
+
+  protected updateStream(stream: CampaignStream): void {
+    this.state.update((state) =>
+      state.status === 'ready'
+        ? {
+            status: 'ready',
+            campaign: {
+              ...state.campaign,
+              streams: state.campaign.streams.map((current) =>
+                current.id === stream.id ? stream : current,
+              ),
+            },
+          }
+        : state,
+    );
   }
 
   protected streamType(type: string | null): string {

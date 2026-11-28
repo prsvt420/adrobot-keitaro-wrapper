@@ -2,49 +2,15 @@
   display: block;
   min-width: 0;
 }
-.campaign-details {
-  max-width: 1040px;
-}
-.breadcrumbs {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.breadcrumbs a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  border-radius: 4px;
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 4px;
-}
-.breadcrumbs a:hover {
-  color: var(--accent);
-  text-decoration-color: currentColor;
-}
-.breadcrumbs [aria-current='page'] {
-  color: var(--ink);
-}
-.page-heading {
+.campaign-summary {
+  padding: 28px;
   margin-bottom: 32px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
 }
-.eyebrow {
-  color: var(--muted);
-  font-size: 13px;
-  margin: 0 0 12px;
-}
-h1 {
-  margin: 0;
-  font-size: 36px;
-  font-weight: 500;
-  letter-spacing: -1.2px;
-  line-height: 1.25;
+.campaign-summary h2 {
+  font-size: 24px;
   overflow-wrap: anywhere;
 }
 .campaign-meta,
@@ -144,70 +110,10 @@ h3 {
 .stream-meta {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
-.stream-offers {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
-}
-.offers-title {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 500;
-}
-.assigned-offers {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.assigned-offer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 16px 0;
-}
-.assigned-offer + .assigned-offer {
-  border-top: 1px solid var(--border);
-}
-.offer-info {
-  min-width: 0;
-}
-h4 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.offer-info p {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.offer-share {
-  flex-shrink: 0;
-  text-align: right;
-}
-.offer-share span {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.offer-share strong {
-  font-size: 16px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-.empty-offers,
 .empty-streams {
   color: var(--muted);
   font-size: 14px;
   line-height: 1.6;
-}
-.empty-offers {
-  padding-top: 8px;
 }
 .empty-streams {
   margin: 0;
@@ -238,9 +144,7 @@ h4 {
   gap: 12px;
 }
 @media (max-width: 479px) {
-  h1 {
-    font-size: 30px;
-  }
+  .campaign-summary,
   .stream-card,
   .error-state,
   .loading-state,

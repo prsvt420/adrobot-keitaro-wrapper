@@ -129,8 +129,7 @@ button.text-button:not(:disabled):active {
   opacity: 0.72;
 }
 @media (prefers-reduced-motion: reduce) {
-  .button,
-  .button app-arrow-icon {
+  .button {
     transform: none !important;
   }
 }

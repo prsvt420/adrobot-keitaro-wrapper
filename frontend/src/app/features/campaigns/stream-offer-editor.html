@@ -1,0 +1,225 @@
+<div class="offer-editor" [class.editing]="editing()" [attr.aria-busy]="!!busy()">
+  <div class="offers-heading">
+    <p class="offers-title">Назначенные офферы</p>
+    @if (editable() && !editing()) {
+      <button class="editor-link" type="button" data-testid="edit-offers" (click)="startEditing()">
+        Редактировать офферы
+      </button>
+    }
+  </div>
+  @if (editing()) {
+    <p class="editor-hint">
+      При добавлении и удалении свободные доли распределяются автоматически.
+    </p>
+  }
+  <ul class="assigned-offers">
+    @for (offer of rows(); track offer.offer_id) {
+      <li
+        class="assigned-offer"
+        [class.removed]="offer.removed"
+        [attr.data-offer-id]="offer.offer_id"
+      >
+        <div class="offer-info">
+          <h4>{{ offerName(offer.offer_id) }}</h4>
+          <p>
+            @if (catalog().length) {
+              #{{ offer.offer_id }} ·
+            }
+            {{ offer.removed ? 'Удалён из потока' : stateLabel(offer.state) }}
+          </p>
+        </div>
+        <div class="offer-share">
+          <span>Доля</span><strong>{{ offer.share }}%</strong>
+        </div>
+        @if (editing()) {
+          <div class="offer-actions">
+            @if (!offer.removed) {
+              <label class="pin-label">
+                <input
+                  class="pin-input"
+                  type="checkbox"
+                  [checked]="offer.pinned"
+                  [disabled]="!!busy()"
+                  [attr.aria-label]="'Закрепить долю оффера ' + offer.offer_id"
+                  (change)="togglePin(offer.offer_id, $event)"
+                />
+                Закрепить
+              </label>
+            }
+            <button
+              class="row-action"
+              type="button"
+              [disabled]="!!busy()"
+              [attr.aria-label]="
+                (offer.removed ? 'Вернуть оффер ' : 'Удалить оффер ') + offer.offer_id
+              "
+              (click)="offer.removed ? restoreOffer(offer.offer_id) : removeOffer(offer.offer_id)"
+            >
+              @if (!offer.removed) {
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+                </svg>
+              }
+              {{ offer.removed ? 'Вернуть' : 'Удалить' }}
+            </button>
+          </div>
+        }
+      </li>
+    } @empty {
+      <li class="empty-offers">В этом потоке нет назначенных офферов.</li>
+    }
+  </ul>
+  @if (editing()) {
+    <div class="offer-picker">
+      @if (catalogLoading()) {
+        <p class="catalog-state" role="status">
+          <span class="spinner" aria-hidden="true"></span> Загружаем офферы…
+        </p>
+      } @else if (catalogError()) {
+        <div class="catalog-state catalog-error" role="alert">
+          <p>Не удалось загрузить доступные офферы.</p>
+          <button class="editor-link" type="button" (click)="loadCatalog()">
+            Повторить загрузку
+          </button>
+        </div>
+      } @else {
+        <label [for]="'offer-search-' + stream().id">Добавить оффер</label>
+        <div class="catalog-picker">
+          <div class="search-wrap">
+            <span aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              [id]="'offer-search-' + stream().id"
+              [value]="query()"
+              [disabled]="!!busy()"
+              placeholder="Название или ID оффера"
+              autocomplete="off"
+              (input)="updateQuery($event)"
+            />
+          </div>
+          <div
+            class="offer-list"
+            role="group"
+            [attr.aria-label]="'Офферы для добавления в поток ' + stream().id"
+          >
+            @for (offer of availableOffers(); track offer.id) {
+              <label class="offer-row" [class.selected]="selectedOffer() === offer.id">
+                <input
+                  class="radio-input"
+                  type="radio"
+                  [name]="'stream-offer-' + stream().id"
+                  [value]="offer.id"
+                  [checked]="selectedOffer() === offer.id"
+                  [disabled]="!!busy()"
+                  (change)="selectOffer(offer.id)"
+                />
+                <span class="offer-name">{{ offer.name }}</span>
+                <span class="offer-id">#{{ offer.id }}</span>
+              </label>
+            } @empty {
+              <p class="no-results" role="status">
+                @if (!catalog().length) {
+                  В Keitaro пока нет доступных офферов.
+                } @else if (!addableOffers().length) {
+                  Все офферы уже в списке. Удалённые офферы можно вернуть кнопкой «Вернуть».
+                } @else {
+                  Офферы не найдены. Измените запрос.
+                }
+              </p>
+            }
+          </div>
+          <div class="picker-footer">
+            <span>Найдено: {{ availableOffers().length }}</span>
+            <span>
+              {{
+                selectedCatalogOffer()
+                  ? 'Выбран #' + selectedCatalogOffer()!.id
+                  : 'Выберите один оффер'
+              }}
+            </span>
+          </div>
+        </div>
+        <div class="picker-actions">
+          <button
+            class="button secondary"
+            type="button"
+            data-testid="add-offer"
+            [disabled]="!!busy() || !selectedCatalogOffer()"
+            (click)="addOffer()"
+          >
+            Добавить
+          </button>
+        </div>
+      }
+    </div>
+    <div class="editor-summary">
+      <span
+        >Суммарная доля: <strong>{{ totalShare() }}%</strong></span
+      >
+      <span>{{ dirty() ? 'Есть несохранённые изменения' : 'Изменений нет' }}</span>
+    </div>
+    <div class="editor-actions">
+      <button
+        class="button primary"
+        type="button"
+        data-testid="save-offers"
+        [disabled]="!!busy() || !dirty()"
+        (click)="save()"
+      >
+        @if (busy() === 'save') {
+          <span class="spinner" aria-hidden="true"></span> Сохраняем…
+        } @else {
+          Сохранить офферы
+        }
+      </button>
+      <button
+        class="button secondary"
+        type="button"
+        data-testid="cancel-offers"
+        [disabled]="!!busy()"
+        (click)="cancel()"
+      >
+        {{ dirty() ? 'Отменить изменения' : 'Завершить' }}
+      </button>
+    </div>
+  }
+  @if (editable()) {
+    <button
+      class="editor-link refresh-stream"
+      type="button"
+      data-testid="refresh-stream"
+      [disabled]="!!busy()"
+      (click)="refresh()"
+    >
+      @if (busy() === 'refresh') {
+        <span class="spinner" aria-hidden="true"></span> Обновляем поток…
+      } @else {
+        Обновить поток
+      }
+    </button>
+  }
+  @if (confirmRefresh()) {
+    <div class="refresh-confirmation" role="alert">
+      <p>Заменить несохранённые изменения данными из Keitaro?</p>
+      <div class="confirmation-actions">
+        <button
+          class="button secondary"
+          type="button"
+          data-testid="confirm-refresh"
+          (click)="refresh(true)"
+        >
+          Заменить изменения
+        </button>
+        <button class="editor-link" type="button" (click)="keepEditing()">
+          Продолжить редактирование
+        </button>
+      </div>
+    </div>
+  }
+  @if (error()) {
+    <p class="editor-error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="editor-success" role="status">{{ success() }}</p>
+  }
+</div>

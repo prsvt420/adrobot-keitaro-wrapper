@@ -2,32 +2,8 @@
   display: block;
   min-width: 0;
 }
-.page-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 32px;
-}
-h1 {
-  margin: 0;
-  font-size: 36px;
-  line-height: 1.2;
-  font-weight: 500;
-  letter-spacing: -1.2px;
-}
-.page-heading p {
-  margin: 16px 0 0;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.6;
-  max-width: 540px;
-}
 a {
   text-decoration: none;
-}
-.page-heading > .button {
-  flex-shrink: 0;
 }
 .campaign-panel {
   background: var(--surface);
@@ -41,6 +17,11 @@ a {
   gap: 16px;
   padding: 16px 24px;
   border-bottom: 1px solid var(--border);
+}
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 h2 {
   margin: 0;
@@ -66,18 +47,10 @@ h2 {
 .refresh-button:active:not(:disabled) {
   opacity: 0.72;
 }
-.refresh-button svg {
-  width: 18px;
-  height: 18px;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .column-headings,
 .campaign-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(100px, 0.45fr) 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 0.45fr);
   align-items: center;
   gap: 24px;
   padding-inline: 24px;
@@ -109,9 +82,6 @@ h2 {
 }
 .campaign-row:focus-visible {
   outline-offset: -3px;
-}
-.campaign-row:hover app-arrow-icon {
-  color: var(--accent);
 }
 .campaign-name,
 .campaign-alias {
@@ -192,28 +162,26 @@ h2 {
   display: flex;
   gap: 8px;
 }
-@media (max-width: 1023px) {
-  .page-heading {
+@media (max-width: 599px) {
+  .panel-heading {
     align-items: flex-start;
     flex-direction: column;
   }
-}
-@media (max-width: 599px) {
+  .panel-actions {
+    justify-content: space-between;
+    width: 100%;
+  }
   .column-headings {
     display: none;
   }
   .campaign-row {
-    grid-template-columns: minmax(0, 1fr) 16px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px 16px;
     padding: 20px;
   }
   .campaign-alias {
     grid-column: 1;
     grid-row: 2;
-  }
-  .campaign-row app-arrow-icon {
-    grid-column: 2;
-    grid-row: 1 / 3;
   }
   .mobile-label {
     display: inline;
@@ -229,17 +197,16 @@ h2 {
   }
 }
 @media (max-width: 479px) {
-  h1 {
-    font-size: 30px;
-  }
-  .page-heading > .button {
-    width: 100%;
-  }
   .panel-heading {
     padding-inline: 20px;
     gap: 8px;
   }
   .refresh-button {
     padding-inline: 4px;
+  }
+  .panel-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+    gap: 8px;
   }
 }

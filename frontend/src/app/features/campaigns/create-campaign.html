@@ -1,12 +1,8 @@
-<div class="page-heading" data-enter>
-  <nav class="breadcrumbs" aria-label="Хлебные крошки">
-    <a routerLink="/campaigns">Кампании</a>
-    <span aria-hidden="true">/</span>
-    <a routerLink="/campaigns/new" aria-current="page">Создание</a>
-  </nav>
-  <h1>Новая кампания</h1>
-  <p>Выберите страну и оффер. Два потока настроятся автоматически.</p>
-</div>
+<app-page-header
+  description="Выберите страну и оффер для двух потоков."
+  breadcrumbLabel="Создание"
+  breadcrumbLink="/campaigns/new"
+/>
 
 @if (created(); as campaign) {
   <section class="success-panel" aria-labelledby="success-title" role="status">
@@ -27,9 +23,7 @@
       }
     </dl>
     <div class="result-actions">
-      <button class="button primary" type="button" (click)="reset()">
-        Создать ещё кампанию <app-arrow-icon />
-      </button>
+      <button class="button primary" type="button" (click)="reset()">Создать ещё кампанию</button>
       <button class="button secondary" type="button" (click)="copyName()">
         {{ copied() ? 'Название скопировано' : 'Скопировать название' }}
       </button>
@@ -187,7 +181,7 @@
           @if (submitting()) {
             <span class="spinner" aria-hidden="true"></span> Создаём кампанию…
           } @else {
-            Создать кампанию <app-arrow-icon />
+            Создать кампанию
           }
         </button>
       </div>
@@ -198,16 +192,13 @@
         <span class="small-badge">2 потока</span>
       </div>
       <p class="flow-intro">Так будут распределяться посетители вашей кампании.</p>
-      <div class="entry-node">
-        <span class="node-dot"></span> Входящий трафик
-        <span class="traffic-arrow" aria-hidden="true">↓</span>
-      </div>
+      <div class="entry-node"><span class="node-dot"></span> Входящий трафик</div>
       <div class="flow-step">
         <div class="step-number">01</div>
         <div>
           <span class="step-type">Фильтр по стране</span>
           <h3>{{ country() || 'Страна не выбрана' }}</h3>
-          <p>Перенаправление на <strong>Google</strong> <app-arrow-icon /></p>
+          <p>Перенаправление на <strong>Google</strong></p>
         </div>
       </div>
       <div class="flow-connector"><span>Остальные посетители</span></div>
@@ -220,7 +211,6 @@
         </div>
       </div>
       <div class="flow-footnote">
-        <span aria-hidden="true">↳</span>
         <p>Потоки проверяются по порядку. Посетитель попадёт в первый подходящий.</p>
       </div>
     </aside>

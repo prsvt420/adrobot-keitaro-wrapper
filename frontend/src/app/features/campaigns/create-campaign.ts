@@ -2,14 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { ArrowIcon } from '../../shared/arrow-icon';
+import { PageHeader } from '../../shared/page-header';
 import { Campaign, CampaignApi, Offer } from './campaign-api';
 
 @Component({
   selector: 'app-create-campaign',
-  imports: [ReactiveFormsModule, RouterLink, ArrowIcon],
+  imports: [ReactiveFormsModule, PageHeader],
   templateUrl: './create-campaign.html',
   styleUrl: './create-campaign.scss',
 })

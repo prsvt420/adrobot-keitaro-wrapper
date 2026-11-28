@@ -1,19 +1,14 @@
-<section class="campaign-details" aria-labelledby="campaign-title">
-  <nav class="breadcrumbs" aria-label="Хлебные крошки">
-    <a routerLink="/campaigns">Кампании</a>
-    <span aria-hidden="true">/</span>
-    @if (campaignId(); as id) {
-      <a [routerLink]="['/campaigns', id]" aria-current="page">№{{ id }}</a>
-    } @else {
-      <span aria-current="page">Просмотр</span>
-    }
-  </nav>
+<section class="campaign-details" aria-labelledby="page-title">
+  <app-page-header
+    description="Потоки кампании и распределение офферов."
+    [breadcrumbLabel]="campaignId() ? '№' + campaignId() : 'Просмотр'"
+    [breadcrumbLink]="campaignId() ? '/campaigns/' + campaignId() : null"
+  />
 
   @let result = state();
   @if (result.status === 'ready') {
-    <header class="page-heading">
-      <p class="eyebrow">Просмотр кампании</p>
-      <h1 id="campaign-title">{{ result.campaign.name }}</h1>
+    <section class="campaign-summary" aria-labelledby="campaign-name">
+      <h2 id="campaign-name">{{ result.campaign.name }}</h2>
       <dl class="campaign-meta">
         <div>
           <dt>ID кампании</dt>
@@ -24,7 +19,7 @@
           <dd>{{ result.campaign.alias || 'Не задан' }}</dd>
         </div>
       </dl>
-    </header>
+    </section>
 
     <section class="streams" aria-labelledby="streams-title">
       <div class="section-heading">
@@ -53,42 +48,18 @@
               <dd>{{ stream.position ?? 'Не указана' }}</dd>
             </div>
           </dl>
-          <div class="stream-offers">
-            <p class="offers-title">Назначенные офферы</p>
-            <ul class="assigned-offers">
-              @for (offer of stream.offers; track $index) {
-                <li class="assigned-offer">
-                  <div class="offer-info">
-                    <h4>Оффер #{{ offer.offer_id }}</h4>
-                    <p>{{ stateLabel(offer.state) }}</p>
-                  </div>
-                  <div class="offer-share">
-                    <span>Доля</span>
-                    <strong>{{ offer.share }}%</strong>
-                  </div>
-                </li>
-              } @empty {
-                <li class="empty-offers">В этом потоке нет назначенных офферов.</li>
-              }
-            </ul>
-          </div>
+          <app-stream-offer-editor
+            [campaignId]="result.campaign.id"
+            [stream]="stream"
+            (changed)="updateStream($event)"
+          />
         </article>
       } @empty {
         <p class="empty-streams">У кампании пока нет потоков.</p>
       }
     </section>
-    <a class="button secondary back-link" routerLink="/campaigns">
-      К списку кампаний <app-arrow-icon />
-    </a>
+    <a class="button secondary back-link" routerLink="/campaigns"> К списку кампаний </a>
   } @else {
-    <header class="page-heading">
-      <h1 id="campaign-title">
-        Кампания
-        @if (campaignId(); as id) {
-          №{{ id }}
-        }
-      </h1>
-    </header>
     @if (result.status === 'loading') {
       <div class="loading-state" role="status">
         <span class="spinner" aria-hidden="true"></span>
@@ -114,7 +85,7 @@
               data-testid="retry-campaign"
               (click)="retry()"
             >
-              Повторить загрузку <app-arrow-icon />
+              Повторить загрузку
             </button>
           }
           <a class="button secondary" routerLink="/campaigns">К списку кампаний</a>

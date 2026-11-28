@@ -7,7 +7,7 @@ import { App } from './app';
 import { routes } from './app.routes';
 
 describe('Application navigation', () => {
-  it('updates the topbar title when navigating between campaigns and creation', async () => {
+  it('keeps route headings aligned with the topbar through loading and errors, with arrows only in API docs', async () => {
     TestBed.configureTestingModule({
       imports: [App],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
@@ -18,20 +18,55 @@ describe('Application navigation', () => {
     const page: HTMLElement = fixture.nativeElement;
     fixture.detectChanges();
 
-    await router.navigateByUrl('/campaigns');
+    function expectHeading(title: string): void {
+      expect(page.querySelector('.topbar > span')?.textContent?.trim()).toBe(title);
+      expect(page.querySelector('h1')?.textContent?.trim()).toBe(title);
+      expect(page.querySelectorAll('app-page-header')).toHaveLength(1);
+      expect(page.querySelectorAll('app-arrow-icon')).toHaveLength(1);
+      expect(page.querySelector('.topbar a[href="/docs"] app-arrow-icon')).not.toBeNull();
+    }
+
+    await router.navigateByUrl('/');
+    fixture.detectChanges();
+    expect(router.url).toBe('/campaigns');
+    const brandLinks = page.querySelectorAll<HTMLAnchorElement>('a.brand');
+    expect(brandLinks.length).toBeGreaterThan(0);
+    for (const link of brandLinks) expect(link.getAttribute('href')).toBe('/campaigns');
+    expectHeading('Кампании');
     http.expectOne('/api/v1/campaigns?offset=0&limit=21').flush([]);
     fixture.detectChanges();
-    expect(page.querySelector('.topbar > span')?.textContent).toBe('Кампании');
+    expectHeading('Кампании');
 
     await router.navigateByUrl('/campaigns/new');
+    fixture.detectChanges();
+    expectHeading('Создание кампании');
     http.expectOne('/api/v1/offers').flush([]);
     fixture.detectChanges();
-    expect(page.querySelector('.topbar > span')?.textContent).toBe('Создание кампании');
+    expectHeading('Создание кампании');
 
-    await router.navigateByUrl('/campaigns');
-    http.expectOne('/api/v1/campaigns?offset=0&limit=21').flush([]);
+    await router.navigateByUrl('/campaigns/401');
     fixture.detectChanges();
-    expect(page.querySelector('.topbar > span')?.textContent).toBe('Кампании');
+    expectHeading('Просмотр кампании');
+    http.expectOne('/api/v1/campaigns/401').flush({}, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    expectHeading('Просмотр кампании');
+    expect(page.querySelector('.error-state')).not.toBeNull();
+
+    await router.navigateByUrl('/campaigns/402');
+    http.expectOne('/api/v1/campaigns/402').flush({
+      id: 402,
+      name: 'Actual campaign name',
+      alias: null,
+      streams: [],
+    });
+    fixture.detectChanges();
+    expectHeading('Просмотр кампании');
+    expect(page.querySelector('.campaign-summary h2')?.textContent).toBe('Actual campaign name');
+
+    await router.navigateByUrl('/campaigns/invalid');
+    fixture.detectChanges();
+    expectHeading('Просмотр кампании');
+    expect(page.querySelector('.error-state')?.textContent).toContain('Некорректный ID');
     http.verify();
   });
 });

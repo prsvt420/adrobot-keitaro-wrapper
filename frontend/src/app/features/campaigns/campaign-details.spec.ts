@@ -61,7 +61,8 @@ describe('Campaign details', () => {
     } satisfies CampaignDetails);
     harness.detectChanges();
 
-    expect(page().querySelector('h1')?.textContent).toBe('Campaign 401');
+    expect(page().querySelector('h1')?.textContent).toBe('Просмотр кампании');
+    expect(page().querySelector('.campaign-summary h2')?.textContent).toBe('Campaign 401');
     expect(page().querySelector('.campaign-meta')?.textContent).toContain('summer');
     expect(page().querySelector('.loading-state')).toBeNull();
     const streams = page().querySelectorAll('.stream-card');
@@ -141,7 +142,8 @@ describe('Campaign details', () => {
     http.expectOne('/api/v1/campaigns/401').flush(campaign());
     harness.detectChanges();
     expect(page().querySelector('.error-state')).toBeNull();
-    expect(page().querySelector('h1')?.textContent).toBe('Campaign 401');
+    expect(page().querySelector('h1')?.textContent).toBe('Просмотр кампании');
+    expect(page().querySelector('.campaign-summary h2')?.textContent).toBe('Campaign 401');
   });
 
   it.each(['0', '-1', '1.5', 'not-a-number', '9007199254740992'])(
@@ -167,7 +169,8 @@ describe('Campaign details', () => {
     expect(page().querySelector('.loading-state')).not.toBeNull();
     http.expectOne('/api/v1/campaigns/402').flush(campaign(402));
     harness.detectChanges();
-    expect(page().querySelector('h1')?.textContent).toBe('Campaign 402');
+    expect(page().querySelector('h1')?.textContent).toBe('Просмотр кампании');
+    expect(page().querySelector('.campaign-summary h2')?.textContent).toBe('Campaign 402');
     expect(page().textContent).not.toContain('Campaign 401');
   });
 
@@ -182,6 +185,64 @@ describe('Campaign details', () => {
     expect(page().textContent).not.toContain('Campaign 401');
     http.expectOne('/api/v1/campaigns/402').flush(campaign(402));
     harness.detectChanges();
-    expect(page().querySelector('h1')?.textContent).toBe('Campaign 402');
+    expect(page().querySelector('h1')?.textContent).toBe('Просмотр кампании');
+    expect(page().querySelector('.campaign-summary h2')?.textContent).toBe('Campaign 402');
+  });
+
+  it('edits only offer streams and updates confirmed stream details after saving', async () => {
+    await harness.navigateByUrl('/campaigns/401', CampaignDetailsPage);
+    http.expectOne('/api/v1/campaigns/401').flush({
+      ...campaign(),
+      streams: [
+        {
+          id: 7,
+          name: 'Offers',
+          type: 'default',
+          state: 'active',
+          position: 2,
+          schema: 'landings',
+          offers: [{ offer_id: 11, share: 100, state: 'disabled' }],
+        },
+        {
+          id: 8,
+          name: 'Geo',
+          type: 'regular',
+          state: 'active',
+          position: 1,
+          schema: 'redirect',
+          offers: [],
+        },
+      ],
+    } satisfies CampaignDetails);
+    harness.detectChanges();
+    expect(page().querySelectorAll('[data-testid="edit-offers"]')).toHaveLength(1);
+    page().querySelector<HTMLButtonElement>('[data-testid="edit-offers"]')!.click();
+    harness.detectChanges();
+    http.expectOne('/api/v1/offers').flush([{ id: 12, name: 'New offer' }]);
+    harness.detectChanges();
+    page().querySelector<HTMLInputElement>('input[type="radio"][value="12"]')!.click();
+    harness.detectChanges();
+    page().querySelector<HTMLButtonElement>('[data-testid="add-offer"]')!.click();
+    harness.detectChanges();
+    page().querySelector<HTMLButtonElement>('[data-testid="save-offers"]')!.click();
+    http.expectOne('/api/v1/campaigns/401/streams/7/offers').flush({
+      id: 7,
+      name: 'Confirmed offers',
+      type: 'forced',
+      state: 'disabled',
+      position: 3,
+      schema: 'landings',
+      offers: [
+        { offer_id: 11, share: 50, state: 'disabled' },
+        { offer_id: 12, share: 50, state: 'active' },
+      ],
+    });
+    harness.detectChanges();
+    const stream = page().querySelector('.stream-card')!;
+    expect(stream.querySelector('h3')?.textContent).toBe('Confirmed offers');
+    expect(stream.querySelector('.state-badge')?.textContent).toContain('Отключён');
+    expect(stream.querySelector('.stream-meta')?.textContent).toContain('Принудительный');
+    expect(stream.querySelector('.editor-success')?.textContent).toContain('сохранены');
+    http.expectNone('/api/v1/campaigns/401');
   });
 });

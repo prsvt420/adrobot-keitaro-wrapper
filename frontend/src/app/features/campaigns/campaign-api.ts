@@ -30,6 +30,7 @@ export interface CampaignStream {
   type: string | null;
   state: string | null;
   position: number | null;
+  schema?: string | null;
   offers: CampaignOffer[];
 }
 
@@ -53,6 +54,17 @@ export class CampaignApi {
 
   getCampaign(id: number) {
     return this.http.get<CampaignDetails>(`/api/v1/campaigns/${id}`);
+  }
+
+  updateStreamOffers(
+    campaignId: number,
+    streamId: number,
+    offers: { offer_id: number; share: number }[],
+  ) {
+    return this.http.put<CampaignStream>(
+      `/api/v1/campaigns/${campaignId}/streams/${streamId}/offers`,
+      { offers },
+    );
   }
 
   createCampaign(request: CreateCampaignRequest) {

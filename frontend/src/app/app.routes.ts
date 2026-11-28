@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'campaigns/new' },
+  { path: '', pathMatch: 'full', redirectTo: 'campaigns' },
   {
     path: 'campaigns',
     title: 'Кампании',
@@ -20,5 +20,5 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/campaigns/campaign-details').then((module) => module.CampaignDetailsPage),
   },
-  { path: '**', redirectTo: 'campaigns/new' },
+  { path: '**', redirectTo: 'campaigns' },
 ];

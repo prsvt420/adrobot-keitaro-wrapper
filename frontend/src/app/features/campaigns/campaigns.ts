@@ -2,12 +2,12 @@ import { Component, DestroyRef, ElementRef, inject, signal } from '@angular/core
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { ArrowIcon } from '../../shared/arrow-icon';
+import { PageHeader } from '../../shared/page-header';
 import { Campaign, CampaignApi } from './campaign-api';
 
 @Component({
   selector: 'app-campaigns',
-  imports: [RouterLink, ArrowIcon],
+  imports: [RouterLink, PageHeader],
   templateUrl: './campaigns.html',
   styleUrl: './campaigns.scss',
 })

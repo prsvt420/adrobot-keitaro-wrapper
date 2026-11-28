@@ -1,27 +1,20 @@
-<div class="page-heading" data-enter>
-  <div>
-    <h1>Кампании</h1>
-    <p>Выберите кампанию, чтобы посмотреть потоки и распределение офферов.</p>
-  </div>
-  <a class="button primary" routerLink="/campaigns/new"> Создать кампанию <app-arrow-icon /> </a>
-</div>
+<app-page-header [root]="true" description="Выберите кампанию для просмотра потоков и офферов." />
 
 <section class="campaign-panel" aria-labelledby="campaign-list-title" [attr.aria-busy]="loading()">
   <div class="panel-heading">
     <h2 id="campaign-list-title" tabindex="-1">Список кампаний</h2>
-    <button
-      class="refresh-button"
-      type="button"
-      data-testid="refresh-campaigns"
-      (click)="loadCampaigns()"
-      [disabled]="loading()"
-    >
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-        <path d="M20 7v5h-5M4 17v-5h5" />
-        <path d="M6.2 7a7 7 0 0 1 11.9-1L20 9M4 15l1.9 3A7 7 0 0 0 17.8 17" />
-      </svg>
-      Обновить
-    </button>
+    <div class="panel-actions">
+      <button
+        class="refresh-button"
+        type="button"
+        data-testid="refresh-campaigns"
+        (click)="loadCampaigns()"
+        [disabled]="loading()"
+      >
+        Обновить
+      </button>
+      <a class="button primary" routerLink="/campaigns/new">Создать кампанию</a>
+    </div>
   </div>
 
   @if (loading()) {
@@ -59,7 +52,7 @@
     </div>
   } @else {
     <div class="column-headings" aria-hidden="true">
-      <span>Название кампании</span><span>Идентификатор</span><span></span>
+      <span>Название кампании</span><span>Идентификатор</span>
     </div>
     <ul class="campaign-list" aria-label="Кампании">
       @for (campaign of campaigns(); track campaign.id) {
@@ -72,7 +65,6 @@
             <span class="campaign-alias">
               <span class="mobile-label">Идентификатор: </span>{{ campaign.alias || '—' }}
             </span>
-            <app-arrow-icon />
           </a>
         </li>
       }
