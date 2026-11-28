@@ -41,6 +41,7 @@ async def test_get_campaign_returns_public_details_in_upstream_order(
                 "type": "default",
                 "state": "active",
                 "position": 9,
+                "schema": "landings",
                 "action_payload": "Internal action payload",
                 "upstream_only": True,
                 "offers": [
@@ -74,6 +75,7 @@ async def test_get_campaign_returns_public_details_in_upstream_order(
                 "type": "default",
                 "state": "active",
                 "position": 9,
+                "schema": "landings",
                 "offers": [
                     {"offer_id": 903, "share": 0, "state": None},
                     {"offer_id": 902, "share": 150, "state": "active"},
@@ -85,6 +87,7 @@ async def test_get_campaign_returns_public_details_in_upstream_order(
                 "type": None,
                 "state": None,
                 "position": None,
+                "schema": None,
                 "offers": [],
             },
         ],
@@ -279,6 +282,7 @@ async def test_openapi_documents_campaign_details_and_nested_offers(
         "type",
         "state",
         "position",
+        "schema",
         "offers",
     }
     offer_ref: str = stream_schema["properties"]["offers"]["items"]["$ref"]

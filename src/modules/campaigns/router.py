@@ -9,12 +9,16 @@ from src.integrations.keitaro.schemas import KeitaroCampaignResponseSchema
 from src.modules.campaigns.dependencies import provide_campaign_service
 from src.modules.campaigns.exceptions import (
     CampaignNotFoundError,
+    CampaignStreamNotFoundError,
     OfferNotFoundError,
+    StreamOffersNotSupportedError,
 )
 from src.modules.campaigns.schemas import (
     CampaignDetailsResponseSchema,
     CampaignResponseSchema,
+    CampaignStreamResponseSchema,
     CreateCampaignRequestSchema,
+    UpdateStreamOffersRequestSchema,
 )
 from src.modules.campaigns.service import CampaignService
 
@@ -104,6 +108,65 @@ async def get_campaign(
         logger.exception(
             msg="Campaign retrieval failed.",
             extra={"event": "campaign_retrieval_failed"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Keitaro request failed.",
+        ) from error
+
+
+@router.put(
+    path="/{campaign_id}/streams/{stream_id}/offers",
+    response_model=CampaignStreamResponseSchema,
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "model": ErrorResponseSchema,
+            "description": "Campaign, stream or offer not found",
+        },
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
+            "description": "Invalid offers or stream does not support offers",
+        },
+        status.HTTP_502_BAD_GATEWAY: {
+            "model": ErrorResponseSchema,
+            "description": "Keitaro request failed",
+        },
+    },
+)
+async def update_stream_offers(
+    campaign_id: Annotated[
+        int, Path(gt=0, description="Campaign identifier.")
+    ],
+    stream_id: Annotated[int, Path(gt=0, description="Stream identifier.")],
+    request_schema: UpdateStreamOffersRequestSchema,
+    campaign_service: Annotated[
+        CampaignService,
+        Depends(dependency=provide_campaign_service),
+    ],
+) -> CampaignStreamResponseSchema:
+    """Replace the offers assigned to a campaign stream."""
+    try:
+        return await campaign_service.update_stream_offers(
+            campaign_id=campaign_id,
+            stream_id=stream_id,
+            offers=request_schema.offers,
+        )
+    except (
+        CampaignNotFoundError,
+        CampaignStreamNotFoundError,
+        OfferNotFoundError,
+    ) as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(error)
+        ) from error
+    except StreamOffersNotSupportedError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(error),
+        ) from error
+    except KeitaroClientError as error:
+        logger.exception(
+            msg="Stream offer update failed.",
+            extra={"event": "stream_offers_update_failed"},
         )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
